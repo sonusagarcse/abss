@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/security.php';
+require_once __DIR__ . '/seo_helper.php';
 $settings = getAllSettings();
 
 // Calculate base path from APP_URL for dynamic server environments
@@ -18,13 +19,15 @@ if (defined('APP_URL')) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <base href="<?php echo $basePath; ?>">
-    <title>Awasiya Bal Shikshan Sansthan | Competitive Residential Education Center</title>
+    <?php render_seo_tags($page_seo_config ?? []); ?>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="icon" type="image/png" href="assets/logo.png">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/glightbox/dist/css/glightbox.min.css" />
-    <link rel="stylesheet" href="css/style.css?v=<?php echo time(); ?>">
+    <link rel="stylesheet" href="css/style.css?v=<?php echo @filemtime(__DIR__ . '/../css/style.css') ?: '2.1'; ?>">
     <style>
         .top-utility-bar {
             background: #0f172a;
@@ -189,6 +192,7 @@ if (defined('APP_URL')) {
             }
             .logo img {
                 height: 42px !important;
+                width: 42px !important;
             }
         }
     </style>
@@ -230,7 +234,7 @@ if (defined('APP_URL')) {
         <nav class="container">
             <div class="logo">
                 <a href="index.php" style="display:flex; align-items:center; gap:12px; text-decoration:none;">
-                    <img src="assets/logo.png" alt="ABSS School Logo" style="height: 48px;">
+                    <img src="assets/logo.png" alt="ABSS School Logo" style="height: 48px;" width="48" height="48" decoding="async">
                     <div class="logo-text">
                         <strong style="display:block; color:#0f172a; font-size:1.1rem; font-weight:900; line-height:1.1;">आवासीय बाल शिक्षण संस्थान</strong>
                         <small style="color:#64748b; font-weight:700; font-size:0.72rem; letter-spacing:0.05em; text-transform:uppercase;">ABSS Imamganj • Est. 2011</small>
@@ -241,10 +245,11 @@ if (defined('APP_URL')) {
             <ul class="nav-links">
                 <li><a href="index.php#home">Home</a></li>
                 <li><a href="index.php#about">About</a></li>
-                <li><a href="index.php#exams">Competitive Exams</a></li>
                 <li><a href="index.php#achievers">Achievers</a></li>
                 <li><a href="gallery.php">Gallery</a></li>
-                <li><a href="index.php#admission">Fees</a></li>
+                <li><a href="pyq">PYQ</a></li>
+                <li><a href="blog">Blog</a></li>
+                <!-- <li><a href="index.php#admission">Fees</a></li> -->
                 <li><a href="contact.php">Contact</a></li>
             </ul>
 
@@ -280,6 +285,8 @@ if (defined('APP_URL')) {
             <!-- <li style="margin-bottom:14px;"><a href="index.php#facilities" style="text-decoration:none; font-weight:700; color:#0f172a; display:block; padding:6px 0;">Campus Facilities</a></li> -->
             <li style="margin-bottom:14px;"><a href="index.php#achievers" style="text-decoration:none; font-weight:700; color:#0f172a; display:block; padding:6px 0;">Hall of Excellence</a></li>
             <li style="margin-bottom:14px;"><a href="gallery.php" style="text-decoration:none; font-weight:700; color:#0f172a; display:block; padding:6px 0;">Gallery</a></li>
+            <li style="margin-bottom:14px;"><a href="pyq" style="text-decoration:none; font-weight:700; color:#0f172a; display:block; padding:6px 0;">PYQ</a></li>
+            <li style="margin-bottom:14px;"><a href="blog" style="text-decoration:none; font-weight:700; color:#0f172a; display:block; padding:6px 0;">Blog &amp; Guides</a></li>
             <li style="margin-bottom:14px;"><a href="index.php#admission" style="text-decoration:none; font-weight:700; color:#0f172a; display:block; padding:6px 0;">Fees</a></li>
             <li style="margin-bottom:14px;"><a href="contact.php" style="text-decoration:none; font-weight:800; color:#2563eb; display:block; padding:6px 0;"><i class="fas fa-headset" style="margin-right:4px;"></i> Contact Us</a></li>
             <li style="margin-bottom:14px; border-top:1px solid #e2e8f0; padding-top:14px;"><a href="parent/login.php" style="text-decoration:none; font-weight:800; color:#059669; display:block; padding:6px 0;"><i class="fas fa-user-friends"></i> Parent Portal Login</a></li>

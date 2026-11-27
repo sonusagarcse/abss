@@ -24,7 +24,7 @@
             <!-- COL 1: ABOUT INSTITUTION -->
             <div>
                 <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
-                    <img src="assets/logo.png" alt="Logo" style="height: 44px; background:#fff; padding:3px; border-radius:10px;">
+                    <img src="assets/logo.png" alt="Logo" style="height: 44px; background:#fff; padding:3px; border-radius:10px;" width="44" height="44" loading="lazy" decoding="async">
                     <div>
                         <strong style="display:block; color:#ffffff; font-size:1rem; font-weight:900; line-height:1.1;">आवासीय बाल शिक्षण संस्थान</strong>
                         <small style="color:#38bdf8; font-weight:700; font-size:0.7rem; letter-spacing:0.05em; text-transform:uppercase;">ABSS Imamganj • Est. 2011</small>
@@ -48,6 +48,8 @@
                     <li><a href="index.php#home"><i class="fas fa-chevron-right"></i> Home Page</a></li>
                     <li><a href="index.php#about"><i class="fas fa-chevron-right"></i> About Institution</a></li>
                     <li><a href="gallery.php"><i class="fas fa-chevron-right"></i> Campus Gallery & Videos</a></li>
+                    <li><a href="pyq"><i class="fas fa-chevron-right"></i> PYQ Question Papers</a></li>
+                    <li><a href="blog"><i class="fas fa-chevron-right"></i> Blog & Study Guides</a></li>
                     <li><a href="index.php#facilities"><i class="fas fa-chevron-right"></i> Campus Facilities</a></li>
                     <li><a href="index.php#achievers"><i class="fas fa-chevron-right"></i> Hall of Excellence</a></li>
                     <li><a href="contact.php"><i class="fas fa-chevron-right"></i> Contact & Map</a></li>

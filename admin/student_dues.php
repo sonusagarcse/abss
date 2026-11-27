@@ -128,15 +128,17 @@ $parent_portal_url = "$base_app_url/parent/login.php";
             flex: 1;
             min-height: 100vh;
             width: calc(100% - var(--sidebar-width, 280px));
+            max-width: 100%;
             box-sizing: border-box;
-            padding: 30px 36px 60px;
+            padding: 24px 24px 50px;
+            overflow-x: hidden;
         }
 
         @media (max-width: 992px) {
             .main-content {
                 margin-left: 0 !important;
                 width: 100% !important;
-                padding: 84px 18px 60px !important;
+                padding: 84px 16px 60px !important;
             }
         }
 
@@ -330,8 +332,18 @@ $parent_portal_url = "$base_app_url/parent/login.php";
         .filter-grid-row {
             display: grid;
             grid-template-columns: 2fr 1fr 1fr auto;
-            gap: 14px;
+            gap: 12px;
             align-items: center;
+        }
+        @media (max-width: 1100px) {
+            .filter-grid-row {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        @media (max-width: 640px) {
+            .filter-grid-row {
+                grid-template-columns: 1fr;
+            }
         }
 
         .search-field-box {
@@ -376,30 +388,37 @@ $parent_portal_url = "$base_app_url/parent/login.php";
             box-sizing: border-box;
         }
 
-        /* Dues Table */
+        /* Dues Table - Full-Width Responsive on Large Screens */
+        .portal-card {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 20px 22px !important;
+        }
         .dues-table {
             width: 100%;
-            min-width: 900px;
+            min-width: 0;
             border-collapse: separate;
-            border-spacing: 0 10px;
+            border-spacing: 0 8px;
         }
         .dues-table th {
             text-align: left;
-            padding: 10px 18px;
+            padding: 10px 10px;
             color: var(--portal-blue);
             font-weight: 800;
-            font-size: 0.8rem;
+            font-size: 0.74rem;
             text-transform: uppercase;
-            letter-spacing: 0.05em;
+            letter-spacing: 0.04em;
             background: transparent;
             border: none;
+            white-space: nowrap;
         }
         .dues-row td {
-            padding: 18px 20px;
+            padding: 12px 10px;
             background: #ffffff;
             border-top: 1px solid #f1f5f9;
             border-bottom: 1px solid #f1f5f9;
             font-weight: 600;
+            font-size: 0.88rem;
             color: #334155;
             vertical-align: middle;
             transition: background 0.2s;
@@ -410,27 +429,30 @@ $parent_portal_url = "$base_app_url/parent/login.php";
         .dues-row td:first-child {
             border-left: 1px solid #f1f5f9;
             border-radius: 14px 0 0 14px;
+            padding-left: 14px;
         }
         .dues-row td:last-child {
             border-right: 1px solid #f1f5f9;
             border-radius: 0 14px 14px 0;
+            padding-right: 14px;
         }
 
         .due-amount-pill {
-            font-size: 1.12rem;
+            font-size: 1.02rem;
             font-weight: 900;
             color: #dc2626;
             display: inline-flex;
             align-items: center;
             gap: 4px;
+            white-space: nowrap;
         }
 
         .due-month-tag {
             background: #fee2e2;
             color: #991b1b;
-            padding: 2px 8px;
+            padding: 2px 7px;
             border-radius: 6px;
-            font-size: 0.72rem;
+            font-size: 0.7rem;
             font-weight: 800;
             display: inline-block;
             margin: 2px 3px 2px 0;
@@ -438,12 +460,17 @@ $parent_portal_url = "$base_app_url/parent/login.php";
         }
 
         .address-snippet {
-            font-size: 0.82rem;
+            font-size: 0.78rem;
             color: #64748b;
             font-weight: 600;
-            line-height: 1.35;
-            max-width: 250px;
+            line-height: 1.3;
+            max-width: 185px;
             word-break: break-word;
+        }
+        @media (max-width: 1360px) and (min-width: 993px) {
+            .dues-table th { padding: 8px 7px; font-size: 0.7rem; }
+            .dues-row td { padding: 10px 7px; font-size: 0.82rem; }
+            .address-snippet { max-width: 145px; }
         }
 
         .scholar-badge {
@@ -1060,13 +1087,23 @@ $parent_portal_url = "$base_app_url/parent/login.php";
                                                 </button>
 
                                                 <!-- Direct Download PDF Statement (Exact layout from view_bill.php) -->
-                                                <a href="<?php echo ($latest_bid > 0 ? 'ajax_send_due_email.php?action=download_bill_pdf&bill_id=' . $latest_bid : 'ajax_send_due_email.php?action=download_due_pdf&student_id=' . $row['id']); ?>" 
-                                                   target="_blank" 
-                                                   class="act-btn" 
-                                                   style="background: #fee2e2; color: #b91c1c; width: 34px; height: 34px; border-radius: 8px;" 
-                                                   title="Download Official Fee Invoice PDF (view_bill.php layout)">
-                                                    <i class="fas fa-file-pdf"></i>
-                                                </a>
+                                                <?php if ($latest_bid > 0): ?>
+                                                    <button type="button"
+                                                            onclick="downloadViewBillPdf(<?php echo $latest_bid; ?>, '<?php echo htmlspecialchars(addslashes($s_name)); ?>', this)"
+                                                            class="act-btn"
+                                                            style="background: #fee2e2; color: #b91c1c; width: 34px; height: 34px; border-radius: 8px; border: none; cursor: pointer;"
+                                                            title="Download Official Fee Invoice PDF (view_bill layout)">
+                                                        <i class="fas fa-file-pdf"></i>
+                                                    </button>
+                                                <?php else: ?>
+                                                    <a href="ajax_send_due_email.php?action=download_due_pdf&student_id=<?php echo $row['id']; ?>" 
+                                                       target="_blank" 
+                                                       class="act-btn" 
+                                                       style="background: #fee2e2; color: #b91c1c; width: 34px; height: 34px; border-radius: 8px;" 
+                                                       title="Download Dues Statement PDF">
+                                                        <i class="fas fa-file-pdf"></i>
+                                                    </a>
+                                                <?php endif; ?>
 
                                                 <!-- Direct Realtime Dues SMS -->
                                                 <?php if (!empty($phone_digits)): ?>
@@ -1310,40 +1347,109 @@ $parent_portal_url = "$base_app_url/parent/login.php";
                 });
             };
 
-            // If a bill_id exists, fetch its view_bill.php receipt DOM & render to base64 PDF using html2pdf
+            // Render view_bill.php inside a hidden iframe so all styles/fonts/watermark match view_bill?id=42 1:1
             if (billId && parseInt(billId) > 0 && typeof html2pdf !== 'undefined') {
-                fetch(`view_bill.php?id=${billId}&embed=1`)
-                .then(res => res.text())
-                .then(html => {
-                    const tempDiv = document.createElement('div');
-                    tempDiv.style.cssText = 'position:absolute;left:-9999px;top:-9999px;width:800px;background:#fff;';
-                    tempDiv.innerHTML = html;
-                    document.body.appendChild(tempDiv);
-
-                    const targetContainer = tempDiv.querySelector('.receipt-container') || tempDiv;
-                    const opt = {
-                        margin: [5, 5, 5, 5],
-                        filename: `Invoice_ABSS_${billId}.pdf`,
-                        image: { type: 'jpeg', quality: 0.98 },
-                        html2canvas: { scale: 2, useCORS: true, logging: false },
-                        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-                    };
-
-                    return html2pdf().set(opt).from(targetContainer).outputPdf('datauristring').then(pdfDataUri => {
-                        document.body.removeChild(tempDiv);
+                renderViewBillPdfViaIframe(billId, 'datauristring', `Invoice_ABSS_${billId}.pdf`)
+                    .then(pdfDataUri => {
                         formData.append('pdf_base64', pdfDataUri);
                         dispatchEmail(formData);
+                    })
+                    .catch(err => {
+                        console.warn("Iframe PDF rendering fallback:", err);
+                        dispatchEmail(formData);
                     });
-                })
-                .catch(err => {
-                    console.warn("DOM PDF rendering fallback:", err);
-                    dispatchEmail(formData);
-                });
             } else {
                 dispatchEmail(formData);
             }
 
             return false;
+        }
+
+        function renderViewBillPdfViaIframe(billId, outputMode, filename) {
+            return new Promise((resolve, reject) => {
+                const iframe = document.createElement('iframe');
+                iframe.style.cssText = 'position:fixed;left:0;top:0;width:880px;height:1200px;border:none;opacity:0.01;pointer-events:none;z-index:-1;background:#fff;';
+                iframe.src = `view_bill.php?id=${encodeURIComponent(billId)}&embed=1`;
+
+                const cleanup = () => {
+                    if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+                };
+
+                iframe.onerror = () => {
+                    cleanup();
+                    reject(new Error('Failed to load view_bill.php'));
+                };
+
+                iframe.onload = () => {
+                    const iWin = iframe.contentWindow;
+                    const iDoc = iframe.contentDocument || iWin.document;
+                    const fontsReady = (iDoc.fonts && iDoc.fonts.ready) ? iDoc.fonts.ready : Promise.resolve();
+
+                    fontsReady.then(() => {
+                        setTimeout(() => {
+                            try {
+                                const target = iDoc.getElementById('receiptContainer') || iDoc.querySelector('.receipt-container') || iDoc.body;
+                                const pdfLib = (iWin && typeof iWin.html2pdf !== 'undefined') ? iWin.html2pdf : (typeof html2pdf !== 'undefined' ? html2pdf : null);
+                                if (!target || !pdfLib) {
+                                    cleanup();
+                                    reject(new Error('Receipt container or html2pdf not available'));
+                                    return;
+                                }
+                                const opt = {
+                                    margin: [5, 5, 5, 5],
+                                    filename: filename || `Invoice_ABSS_${billId}.pdf`,
+                                    image: { type: 'jpeg', quality: 0.98 },
+                                    html2canvas: { scale: 2, useCORS: true, logging: false },
+                                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+                                };
+                                const worker = pdfLib().set(opt).from(target);
+                                if (outputMode === 'save') {
+                                    worker.save().then(() => {
+                                        cleanup();
+                                        resolve(true);
+                                    }).catch(err => { cleanup(); reject(err); });
+                                } else {
+                                    worker.outputPdf('datauristring').then(uri => {
+                                        cleanup();
+                                        resolve(uri);
+                                    }).catch(err => { cleanup(); reject(err); });
+                                }
+                            } catch (e) {
+                                cleanup();
+                                reject(e);
+                            }
+                        }, 300);
+                    });
+                };
+
+                document.body.appendChild(iframe);
+            });
+        }
+
+        function downloadViewBillPdf(billId, studentName, btn) {
+            const origHtml = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            }
+            const safeName = (studentName || 'Student').replace(/[^a-zA-Z0-9]+/g, '_');
+            const filename = `Invoice_ABSS_${billId}_${safeName}.pdf`;
+
+            renderViewBillPdfViaIframe(billId, 'save', filename)
+                .then(() => {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerHTML = origHtml;
+                    }
+                })
+                .catch(err => {
+                    console.error('ViewBill PDF download error:', err);
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerHTML = origHtml;
+                    }
+                    window.open(`ajax_send_due_email.php?action=download_bill_pdf&bill_id=${billId}`, '_blank');
+                });
         }
 
         // Bulk Send Due Statements & Bill PDFs

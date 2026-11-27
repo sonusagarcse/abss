@@ -9,8 +9,8 @@
     Options -Indexes
 </IfModule>
 
-# Protect sensitive files and the config folder
-<FilesMatch "^\.env|^\.gitignore|^\.htaccess|^README\.md|\.log|setup\.php$|^config/.*$">
+# Protect sensitive files
+<FilesMatch "(^\.env|^\.gitignore|^\.htaccess|^README\.md|\.log$|setup\.php$)">
     Require all denied
 </FilesMatch>
 
@@ -76,6 +76,9 @@ AddType application/vnd.android.package-archive .apk .APK
     # 0. Live Server Alias: If deployed at domain root, seamlessly route legacy /abss/ paths
     RewriteRule ^abss/(.*)$ $1 [L,QSA]
 
+    # 0b. Seamless 301 Redirect for typo folder 'counseller' to canonical 'counselor'
+    RewriteRule ^counseller/?(.*)$ /abss/counselor/$1 [R=301,L,QSA]
+
     # 1. External 301 Redirect: Remove .php from URL if requested directly by browser
     # 1a. If index.php is requested, redirect to directory root
     RewriteCond %{REQUEST_METHOD} !POST
@@ -90,6 +93,11 @@ AddType application/vnd.android.package-archive .apk .APK
     # 2. Exclude existing actual directories from rewrite
     RewriteCond %{REQUEST_FILENAME} -d
     RewriteRule ^ - [L]
+
+    # 2b. SEO-Friendly Blog & Sitemap Clean URLs
+    RewriteRule ^sitemap\.xml$ sitemap.php [L]
+    RewriteRule ^blog/?$ blog.php [L,QSA]
+    RewriteRule ^blog/([a-zA-Z0-9_-]+)/?$ blog_detail.php?slug=$1 [L,QSA]
 
     # 3. Internally point clean URLs to .php files if file exists
     RewriteCond %{REQUEST_FILENAME}.php -f

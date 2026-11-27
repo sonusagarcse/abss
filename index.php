@@ -2,6 +2,9 @@
 require_once 'config/db.php';
 $conn = getDB();
 $settings = getAllSettings();
+
+$page_title = "Awasiya Bal Shikshan Sansthan (ABSS) | Best Residential Coaching in Imamganj, Gaya";
+$page_desc = "ABSS Imamganj is a premier competitive residential institute in Gaya (Bihar) preparing students for Netarhat Vidyalaya, Sainik School, Navodaya, and Simultala entrances.";
 include 'includes/header.php';
 ?>
 
@@ -66,7 +69,7 @@ include 'includes/header.php';
             <div style="position: relative;" class="hero-image-col">
                 <div style="background: rgba(255, 255, 255, 0.08); backdrop-filter: blur(20px); border-radius: 30px; padding: 35px; border: 1px solid rgba(255, 255, 255, 0.15); box-shadow: 0 25px 50px rgba(0,0,0,0.3);">
                     <div style="display: flex; align-items: center; gap: 18px; margin-bottom: 25px;">
-                        <img src="assets/logo.png" alt="ABSS Logo" style="height: 75px;">
+                        <img src="assets/logo.png" alt="ABSS Logo" style="height: 75px;" width="75" height="75" decoding="async">
                         <div>
                             <h3 style="margin: 0; font-size: 1.4rem; color: #ffffff; font-weight: 800;">ABSS Educational Trust</h3>
                             <p style="margin: 0; color: #94a3b8; font-size: 0.88rem; font-weight: 600;">Lok Kala Bhavan, Imamganj, Gaya</p>
@@ -210,7 +213,7 @@ include 'includes/header.php';
             <div style="position: relative;">
                 <div style="background: linear-gradient(135deg, #0d47a1, #1e1b4b); border-radius: 30px; padding: 15px; box-shadow: 0 20px 40px rgba(0,0,0,0.15);">
                     <?php $director_img = !empty($settings['director_image_path']) ? $settings['director_image_path'] : 'assets/Secratery.png'; ?>
-                    <img src="<?php echo htmlspecialchars($director_img); ?>" alt="Suman Kumar" style="width: 100%; border-radius: 20px; display: block; object-fit: cover; max-height: 420px;">
+                    <img src="<?php echo htmlspecialchars($director_img); ?>" alt="Suman Kumar" loading="lazy" decoding="async" style="width: 100%; border-radius: 20px; display: block; object-fit: cover; max-height: 420px;">
                     <div style="padding: 20px 10px 10px 10px; text-align: center; color: #ffffff;">
                         <h3 style="margin: 0; font-size: 1.3rem; font-weight: 900;">Suman Kumar</h3>
                         <p style="margin: 4px 0 0 0; color: #38bdf8; font-size: 0.88rem; font-weight: 700;">Secretary, Lok Kala Vikas Manch</p>
@@ -312,7 +315,7 @@ include 'includes/header.php';
                     <div style="background: #ffffff; border-radius: 20px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 4px 15px rgba(0,0,0,0.03); text-align: center; padding-bottom: 20px; transition: transform 0.3s ease;">
                         <div style="height: 220px; overflow: hidden; background: #f1f5f9; position: relative;">
                             <a href="<?php echo htmlspecialchars($achiever['image_path']); ?>" class="glightbox" data-gallery="achievers" data-title="<?php echo htmlspecialchars($achiever['name']); ?> - <?php echo htmlspecialchars($achiever['target_school']); ?> (Batch <?php echo htmlspecialchars($achiever['batch_year']); ?>)" style="display: block; width: 100%; height: 100%;">
-                                <img src="<?php echo htmlspecialchars($achiever['image_path']); ?>" alt="<?php echo htmlspecialchars($achiever['name']); ?>" style="width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s ease;">
+                                <img src="<?php echo htmlspecialchars($achiever['image_path']); ?>" alt="<?php echo htmlspecialchars($achiever['name']); ?>" loading="lazy" decoding="async" style="width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s ease;">
                                 <div style="position: absolute; inset: 0; background: rgba(15, 23, 42, 0.35); opacity: 0; transition: opacity 0.3s ease; display: flex; align-items: center; justify-content: center; color: #ffffff; font-size: 1.5rem;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0'">
                                     <i class="fas fa-search-plus"></i>
                                 </div>
@@ -635,7 +638,7 @@ include 'includes/header.php';
             <?php foreach ($gallery_items as $photo): ?>
                 <div class="gallery-card-item" style="border-radius: 18px; overflow: hidden; height: 220px; border: 1px solid #e2e8f0; position: relative; background: #0f172a; box-shadow: 0 4px 15px rgba(0,0,0,0.05); transition: transform 0.3s ease, box-shadow 0.3s ease;">
                     <a href="<?php echo htmlspecialchars($photo['image']); ?>" class="glightbox" data-gallery="campus-life" data-title="<?php echo htmlspecialchars($photo['caption']); ?>" data-description="<?php echo htmlspecialchars($photo['category']); ?>" style="display: block; width: 100%; height: 100%; position: relative; overflow: hidden;">
-                        <img src="<?php echo htmlspecialchars($photo['image']); ?>" alt="<?php echo htmlspecialchars($photo['caption']); ?>" style="width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s ease;">
+                        <img src="<?php echo htmlspecialchars($photo['image']); ?>" alt="<?php echo htmlspecialchars($photo['caption']); ?>" loading="lazy" decoding="async" style="width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s ease;">
                         <div class="gallery-overlay" style="position: absolute; inset: 0; background: linear-gradient(to top, rgba(15, 23, 42, 0.85) 0%, rgba(15, 23, 42, 0) 50%); opacity: 0; transition: opacity 0.3s ease; display: flex; flex-direction: column; justify-content: flex-end; padding: 16px;">
                             <span style="display: inline-block; background: #2563eb; color: #fff; font-size: 0.7rem; font-weight: 800; padding: 2px 8px; border-radius: 4px; text-transform: uppercase; width: fit-content; margin-bottom: 4px;"><?php echo htmlspecialchars($photo['category']); ?></span>
                             <h4 style="color: #ffffff; font-size: 0.85rem; font-weight: 700; margin: 0; line-height: 1.3; text-shadow: 0 1px 3px rgba(0,0,0,0.5);"><?php echo htmlspecialchars($photo['caption']); ?></h4>
@@ -911,7 +914,7 @@ include 'includes/header.php';
                         </div>
 
                         <?php if (!empty($img_src)): ?>
-                            <img src="<?php echo htmlspecialchars($img_src); ?>" alt="<?php echo htmlspecialchars($st['name']); ?>" class="student-topper-img" style="border: 3px solid <?php echo $accent; ?>;">
+                            <img src="<?php echo htmlspecialchars($img_src); ?>" alt="<?php echo htmlspecialchars($st['name']); ?>" loading="lazy" decoding="async" class="student-topper-img" style="border: 3px solid <?php echo $accent; ?>;">
                         <?php else: ?>
                             <div class="student-topper-avatar" style="background: linear-gradient(135deg, <?php echo $accent; ?>99, #0f172a); border: 3px solid <?php echo $accent; ?>;">
                                 <?php echo $initials; ?>

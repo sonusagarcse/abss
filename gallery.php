@@ -159,13 +159,20 @@ include 'includes/header.php';
 
         <!-- TAB 1: PHOTO GALLERY -->
         <?php if ($active_tab === 'photos'): ?>
-            <?php if (!empty($photos)): ?>
+            <?php 
+                $per_page = 12;
+                $page = max(1, (int)($_GET['page'] ?? 1));
+                $total_photos = count($photos);
+                $total_pages = max(1, (int)ceil($total_photos / $per_page));
+                $paginated_photos = array_slice($photos, ($page - 1) * $per_page, $per_page);
+            ?>
+            <?php if (!empty($paginated_photos)): ?>
                 <div class="public-gallery-grid">
-                    <?php foreach ($photos as $p): ?>
+                    <?php foreach ($paginated_photos as $p): ?>
                         <div class="gallery-photo-card">
                             <a href="<?= htmlspecialchars($p['image_path']) ?>" class="glightbox" data-gallery="campus-public" data-title="<?= htmlspecialchars($p['caption'] ?: 'Campus Life at ABSS') ?>" data-description="<?= htmlspecialchars($p['category'] ?? 'Campus Activity') ?>">
                                 <div class="gallery-img-container">
-                                    <img src="<?= htmlspecialchars($p['image_path']) ?>" alt="<?= htmlspecialchars($p['caption']) ?>" loading="lazy">
+                                    <img src="<?= htmlspecialchars($p['image_path']) ?>" alt="<?= htmlspecialchars($p['caption']) ?>" loading="lazy" decoding="async">
                                     <div class="zoom-overlay">
                                         <div class="zoom-icon"><i class="fas fa-search-plus"></i></div>
                                     </div>
@@ -183,6 +190,16 @@ include 'includes/header.php';
                         </div>
                     <?php endforeach; ?>
                 </div>
+
+                <?php if ($total_pages > 1): ?>
+                    <div style="display:flex; justify-content:center; align-items:center; gap:8px; margin-top:35px; flex-wrap:wrap;">
+                        <?php for ($i = 1; $i <= $total_pages; $i++): ?>
+                            <a href="gallery.php?tab=photos&cat=<?= urlencode($selected_cat) ?>&page=<?= $i ?>" style="display:inline-flex; width:40px; height:40px; border-radius:10px; align-items:center; justify-content:center; text-decoration:none; font-weight:800; font-size:0.9rem; <?= ($i === $page) ? 'background:#2563eb; color:#fff;' : 'background:#ffffff; color:#334155; border:1px solid #cbd5e1;' ?>">
+                                <?= $i ?>
+                            </a>
+                        <?php endfor; ?>
+                    </div>
+                <?php endif; ?>
             <?php else: ?>
                 <div class="empty-media-box">
                     <i class="fas fa-camera-retro" style="font-size: 3rem; color: #cbd5e1; margin-bottom: 15px;"></i>

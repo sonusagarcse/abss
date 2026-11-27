@@ -2,10 +2,6 @@
 require_once 'includes/security.php';
 require_once 'config/db.php';
 
-// Enable error reporting for debugging
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
-
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     // CSRF Validation
     if (!isset($_POST['csrf_token']) || !validate_csrf_token($_POST['csrf_token'])) {

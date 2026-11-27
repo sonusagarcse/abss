@@ -3,6 +3,9 @@ require_once 'config/db.php';
 $conn = getDB();
 $settings = getAllSettings();
 $school_list = $conn->query("SELECT school_name FROM schools ORDER BY school_name ASC");
+
+$page_title = "Online Student Admission 2026-27 | Awasiya Bal Shikshan Sansthan (ABSS) Imamganj";
+$page_desc = "Apply online for student admission 2026-27 at Awasiya Bal Shikshan Sansthan Imamganj. Fast online registration for residential coaching and competitive entrance batches.";
 include 'includes/header.php';
 ?>
 
@@ -351,6 +354,15 @@ function pubPhotoPreview(input) {
         reader.readAsDataURL(input.files[0]);
     }
 }
+
+document.getElementById('admissionForm')?.addEventListener('submit', function() {
+    var btn = document.querySelector('.btn-submit-admission');
+    if (btn) {
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin" style="margin-right:8px;"></i> Submitting Registration...';
+        btn.style.opacity = '0.85';
+        btn.style.pointerEvents = 'none';
+    }
+});
 </script>
 
 <?php include 'includes/footer.php'; ?>

@@ -12,11 +12,12 @@ $assets_url = $base_app_url . '/assets/';
 $is_notif_page = (strpos($_SERVER['PHP_SELF'], 'notifications') !== false || $current_page == 'notifications');
 
 // Define Active Category Groups
-$is_academics_active = in_array($current_page, ['students', 'attendance', 'assign_groups', 'results', 'syllabus']);
+$is_academics_active = in_array($current_page, ['students', 'attendance', 'assign_groups', 'results', 'syllabus', 'pyqs']);
 $is_finance_active = in_array($current_page, ['fees', 'student_dues', 'fine_system', 'view_bill', 'receipt']);
 $is_teacher_active = in_array($current_page, ['teachers', 'teacher_attendance', 'teacher_expenses', 'teacher_invoices', 'print_teacher_invoice', 'counselors']);
 $is_parents_active = in_array($current_page, ['parents', 'documents', 'document_approvals']);
 $is_communication_active = in_array($current_page, ['whatsapp', 'notices', 'inquiries', 'tickets']) || $is_notif_page;
+$is_blog_active = in_array($current_page, ['blogs', 'blog_categories']);
 $is_portal_active = in_array($current_page, ['admissions', 'schools', 'achievers', 'gallery', 'visitors', 'settings', 'ip_firewall']);
 ?>
 
@@ -240,7 +241,7 @@ $is_portal_active = in_array($current_page, ['admissions', 'schools', 'achievers
                     <span>Students &amp; Study</span>
                 </div>
                 <div class="toggle-meta">
-                    <span class="count-pill">5</span>
+                    <span class="count-pill">6</span>
                     <i class="fas fa-chevron-down submenu-arrow"></i>
                 </div>
             </div>
@@ -268,6 +269,11 @@ $is_portal_active = in_array($current_page, ['admissions', 'schools', 'achievers
                 <li>
                     <a href="<?php echo $admin_url; ?>syllabus" class="sub-link <?php echo $current_page == 'syllabus' ? 'active' : ''; ?>">
                         <i class="fas fa-book-open"></i> Academic Syllabus
+                    </a>
+                </li>
+                <li>
+                    <a href="<?php echo $admin_url; ?>pyqs" class="sub-link <?php echo $current_page == 'pyqs' ? 'active' : ''; ?>">
+                        <i class="fas fa-file-pdf" style="color: #dc2626;"></i> PYQ Question Bank
                     </a>
                 </li>
             </ul>
@@ -419,7 +425,38 @@ $is_portal_active = in_array($current_page, ['admissions', 'schools', 'achievers
             </ul>
         </li>
 
-        <!-- 7. PORTAL, CONTENT & SETTINGS (6 items) -->
+        <!-- 7. BLOG & SEO (3 items) -->
+        <li class="nav-item has-submenu <?php echo $is_blog_active ? 'open active-parent' : ''; ?>" id="menuBlog">
+            <div class="submenu-toggle" onclick="toggleCategory('menuBlog', event)">
+                <div class="toggle-content">
+                    <i class="fas fa-blog" style="color: #2563eb; width:20px; text-align:center;"></i>
+                    <span>Blog &amp; Articles</span>
+                </div>
+                <div class="toggle-meta">
+                    <span class="count-pill">3</span>
+                    <i class="fas fa-chevron-down submenu-arrow"></i>
+                </div>
+            </div>
+            <ul class="submenu-list">
+                <li>
+                    <a href="<?php echo $admin_url; ?>blogs" class="sub-link <?php echo ($current_page == 'blogs' && !isset($_GET['action'])) ? 'active' : ''; ?>">
+                        <i class="fas fa-list-ul"></i> All Blogs
+                    </a>
+                </li>
+                <li>
+                    <a href="<?php echo $admin_url; ?>blogs?action=new" class="sub-link <?php echo ($current_page == 'blogs' && isset($_GET['action']) && $_GET['action'] === 'new') ? 'active' : ''; ?>">
+                        <i class="fas fa-plus-circle" style="color: #16a34a;"></i> New Blog
+                    </a>
+                </li>
+                <li>
+                    <a href="<?php echo $admin_url; ?>blog_categories" class="sub-link <?php echo $current_page == 'blog_categories' ? 'active' : ''; ?>">
+                        <i class="fas fa-folder-open" style="color: #d97706;"></i> Categories
+                    </a>
+                </li>
+            </ul>
+        </li>
+
+        <!-- 8. PORTAL, CONTENT & SETTINGS (7 items) -->
         <li class="nav-item has-submenu <?php echo $is_portal_active ? 'open active-parent' : ''; ?>" id="menuPortal">
             <div class="submenu-toggle" onclick="toggleCategory('menuPortal', event)">
                 <div class="toggle-content">

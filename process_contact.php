@@ -109,9 +109,13 @@ if (file_exists(__DIR__ . '/includes/mail_helper.php')) {
         $settings = getAllSettings();
         $admin_notify_email = $settings['contact_email'] ?? ($settings['admin_email'] ?? 'abssimamganj@gmail.com');
         
+        $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+        $protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' || ($_SERVER['SERVER_PORT'] ?? 80) == 443) ? 'https' : 'http';
+        $app_base = defined('APP_URL') ? rtrim(APP_URL, '/') : ((strpos($host, 'localhost') !== false) ? 'http://localhost/abss' : "$protocol://$host");
+
         $attachment_row = '';
         if (!empty($attachment_path)) {
-            $attachment_row = '<tr><td style="padding:8px 0; font-weight:700; color:#64748b;">Attached File</td><td style="padding:8px 0; font-weight:800; color:#2563eb; text-align:right;"><a href="http://localhost/abss/' . htmlspecialchars($attachment_path) . '" target="_blank">Download Attachment 📎</a></td></tr>';
+            $attachment_row = '<tr><td style="padding:8px 0; font-weight:700; color:#64748b;">Attached File</td><td style="padding:8px 0; font-weight:800; color:#2563eb; text-align:right;"><a href="' . $app_base . '/' . htmlspecialchars($attachment_path) . '" target="_blank">Download Attachment 📎</a></td></tr>';
         }
 
         $mail_content = '<div class="greeting">New Online Query Received</div>
@@ -129,7 +133,7 @@ if (file_exists(__DIR__ . '/includes/mail_helper.php')) {
             <div style="background:#ffffff; border-left:4px solid #2563eb; padding:14px; margin-bottom:20px; font-size:0.95rem; color:#334155;">
                 <strong>Message:</strong><br>' . nl2br(htmlspecialchars($message)) . '
             </div>
-            <p><a href="http://localhost/abss/admin/inquiries.php" style="background:#2563eb; color:#fff; padding:12px 24px; border-radius:50px; text-decoration:none; font-weight:800; display:inline-block;">View All Inquiries in Admin Panel →</a></p>';
+            <p><a href="' . $app_base . '/admin/inquiries.php" style="background:#2563eb; color:#fff; padding:12px 24px; border-radius:50px; text-decoration:none; font-weight:800; display:inline-block;">View All Inquiries in Admin Panel →</a></p>';
 
         $inquiry_html = get_base_template("New Contact Query - " . $subject, $mail_content);
         @send_smtp_email($admin_notify_email, "New Query: " . $subject . " - " . $name, $inquiry_html);

@@ -943,6 +943,117 @@ function runAutoMigrator($conn) {
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
         }
 
+        // 23. SEO-Friendly Blog & Articles System
+        $checkBlogsTable = $conn->query("SHOW TABLES LIKE 'blogs'");
+        if ($checkBlogsTable && $checkBlogsTable->num_rows == 0) {
+            $conn->query("CREATE TABLE IF NOT EXISTS blogs (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                title VARCHAR(255) NOT NULL,
+                slug VARCHAR(255) NOT NULL UNIQUE,
+                category VARCHAR(100) DEFAULT 'Exam Tips',
+                excerpt TEXT NULL,
+                content LONGTEXT NOT NULL,
+                featured_image VARCHAR(255) NULL,
+                image_alt VARCHAR(255) NULL,
+                author_name VARCHAR(120) DEFAULT 'ABSS Editorial Team',
+                reading_time INT DEFAULT 3,
+                meta_title VARCHAR(255) NULL,
+                meta_description VARCHAR(320) NULL,
+                meta_keywords VARCHAR(255) NULL,
+                status ENUM('published', 'draft') DEFAULT 'published',
+                views INT DEFAULT 0,
+                published_at DATETIME NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                INDEX idx_status_pub (status, published_at),
+                INDEX idx_category (category)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
+        }
+
+        // 24. Blog Automation Standalone Panel Users
+        $checkBlogUsers = $conn->query("SHOW TABLES LIKE 'blog_automation_users'");
+        if ($checkBlogUsers && $checkBlogUsers->num_rows == 0) {
+            $conn->query("CREATE TABLE IF NOT EXISTS blog_automation_users (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                username VARCHAR(100) NOT NULL UNIQUE,
+                password_hash VARCHAR(255) NOT NULL,
+                full_name VARCHAR(120) DEFAULT 'Blog Automation Manager',
+                last_login TIMESTAMP NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
+
+            $default_user = 'blogadmin';
+            $default_pass_hash = password_hash('AbssBlog@2026', PASSWORD_DEFAULT);
+            $default_name = 'ABSS Blog Automation';
+            $u_stmt = $conn->prepare("INSERT INTO blog_automation_users (username, password_hash, full_name) VALUES (?, ?, ?)");
+            $u_stmt->bind_param("sss", $default_user, $default_pass_hash, $default_name);
+            $u_stmt->execute();
+            $u_stmt->close();
+
+            $cron_key = bin2hex(random_bytes(16));
+            $conn->query("INSERT IGNORE INTO settings (setting_key, setting_value) VALUES ('ai_blog_cron_key', '" . $conn->real_escape_string($cron_key) . "')");
+        }
+
+        // 25. Blog Categories Table
+        $checkBlogCats = $conn->query("SHOW TABLES LIKE 'blog_categories'");
+        if ($checkBlogCats && $checkBlogCats->num_rows == 0) {
+            $conn->query("CREATE TABLE IF NOT EXISTS blog_categories (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                name VARCHAR(100) NOT NULL UNIQUE,
+                slug VARCHAR(120) NOT NULL UNIQUE,
+                description VARCHAR(255) NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
+
+            $seed_cats = ['Exam Tips', 'Netarhat Guide', 'Sainik School', 'Navodaya Vidyalaya', 'Simultala', 'Campus News', 'Parenting & Study'];
+            $c_stmt = $conn->prepare("INSERT IGNORE INTO blog_categories (name, slug) VALUES (?, ?)");
+            foreach ($seed_cats as $cat_name) {
+                $cat_slug = trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($cat_name)), '-');
+                $c_stmt->bind_param("ss", $cat_name, $cat_slug);
+                $c_stmt->execute();
+            }
+            $c_stmt->close();
+        }
+
+        // 26. PYQ (Previous Year Questions) & Paid Download Orders
+        $checkPyqs = $conn->query("SHOW TABLES LIKE 'pyqs'");
+        if ($checkPyqs && $checkPyqs->num_rows == 0) {
+            $conn->query("CREATE TABLE IF NOT EXISTS pyqs (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                title VARCHAR(255) NOT NULL,
+                exam_name VARCHAR(120) NOT NULL,
+                exam_year INT NOT NULL,
+                class_level VARCHAR(60) DEFAULT 'Class 6',
+                subject VARCHAR(100) DEFAULT 'Full Paper',
+                description TEXT NULL,
+                file_path VARCHAR(255) NOT NULL,
+                file_size VARCHAR(40) NULL,
+                is_paid TINYINT(1) DEFAULT 0,
+                price DECIMAL(10,2) DEFAULT 0.00,
+                downloads INT DEFAULT 0,
+                status ENUM('active', 'inactive') DEFAULT 'active',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                INDEX idx_exam_year (exam_name, exam_year),
+                INDEX idx_status (status)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
+
+            $conn->query("CREATE TABLE IF NOT EXISTS pyq_orders (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                pyq_id INT NOT NULL,
+                buyer_name VARCHAR(120) NOT NULL,
+                buyer_phone VARCHAR(20) NOT NULL,
+                buyer_email VARCHAR(150) NULL,
+                amount DECIMAL(10,2) NOT NULL,
+                razorpay_order_id VARCHAR(120) NULL,
+                razorpay_payment_id VARCHAR(120) NULL,
+                download_token VARCHAR(64) NOT NULL UNIQUE,
+                status ENUM('pending', 'paid', 'failed') DEFAULT 'pending',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                INDEX idx_token (download_token),
+                INDEX idx_pyq_status (pyq_id, status)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
+        }
+
         // Restore MySQLi reporting mode
         $driver->report_mode = $prev_report;
         
