@@ -528,6 +528,33 @@ $parent_name = $_SESSION['parent_name'] ?? 'Parent Profile';
                 </div>
             </div>
 
+            <!-- Weekly Progress & Pending Parent Tasks Quick Card -->
+            <?php
+            $pending_task_cnt = 0;
+            if (!empty($children_ids)) {
+                $ids_str_wp = implode(',', array_map('intval', $children_ids));
+                $wp_cnt_q = $conn->query("SELECT COUNT(*) AS cnt FROM weekly_progress WHERE student_id IN ($ids_str_wp) AND parent_task IS NOT NULL AND parent_task != '' AND parent_task_completed = 0");
+                if ($wp_cnt_q) $pending_task_cnt = (int)($wp_cnt_q->fetch_assoc()['cnt'] ?? 0);
+            }
+            ?>
+            <div class="portal-card" style="margin-top: 22px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; border-left: 4px solid #7c3aed;">
+                <div>
+                    <h3 style="margin: 0 0 4px 0; font-size: 1.1rem; color: #0f172a;">
+                        <i class="fas fa-chart-line" style="color: #7c3aed;"></i> Weekly Subject Progress &amp; Home Tasks
+                    </h3>
+                    <p style="margin: 0; font-size: 0.88rem; color: #64748b;">
+                        <?php if ($pending_task_cnt > 0): ?>
+                            You have <strong style="color: #ea580c;"><?= $pending_task_cnt ?> pending parent task(s)</strong> to complete.
+                        <?php else: ?>
+                            View your child's latest weekly subject-wise teacher feedback and completed tasks.
+                        <?php endif; ?>
+                    </p>
+                </div>
+                <a href="weekly_progress" class="btn-portal" style="text-decoration: none; white-space: nowrap;">
+                    <i class="fas fa-tasks"></i> Open Progress &amp; Tasks
+                </a>
+            </div>
+
         <?php endif; ?>
     </main>
 

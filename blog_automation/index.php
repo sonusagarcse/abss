@@ -198,7 +198,7 @@ if (isset($_GET['toggle_status'])) {
     $stmt->bind_param("i", $tid);
     $stmt->execute();
     $stmt->close();
-    header("Location: index?msg=status_updated");
+    header("Location: ./?msg=status_updated");
     exit();
 }
 
@@ -220,7 +220,7 @@ if (isset($_GET['delete'])) {
         log_activity('blog_deleted', "Deleted blog post: " . $row['title']);
     }
     $stmt->close();
-    header("Location: index?msg=deleted");
+    header("Location: ./?msg=deleted");
     exit();
 }
 
@@ -361,7 +361,7 @@ $blog_ad_title = $site_settings['blog_ad_title'] ?? 'Admissions Open 2026-27';
             </div>
             <div style="display:flex; gap:10px; flex-wrap:wrap;">
                 <?php if ($is_editor): ?>
-                    <a href="index" class="btn-glass" style="text-decoration:none; display:inline-flex; align-items:center; gap:8px;">
+                    <a href="./" class="btn-glass" style="text-decoration:none; display:inline-flex; align-items:center; gap:8px;">
                         <i class="fas fa-arrow-left"></i> Back to All Posts
                     </a>
                 <?php else: ?>
@@ -371,7 +371,7 @@ $blog_ad_title = $site_settings['blog_ad_title'] ?? 'Admissions Open 2026-27';
                     <a href="<?php echo $base_app_url; ?>/blog" target="_blank" class="btn-glass" style="text-decoration:none; display:inline-flex; align-items:center; gap:8px;">
                         <i class="fas fa-external-link-alt"></i> View Public Blog
                     </a>
-                    <a href="index?action=new" class="btn-portal" style="text-decoration:none; display:inline-flex; align-items:center; gap:8px;">
+                    <a href="?action=new" class="btn-portal" style="text-decoration:none; display:inline-flex; align-items:center; gap:8px;">
                         <i class="fas fa-plus"></i> Write New Article
                     </a>
                 <?php endif; ?>
@@ -474,9 +474,9 @@ $blog_ad_title = $site_settings['blog_ad_title'] ?? 'Admissions Open 2026-27';
             <div class="blog-card">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; margin-bottom:20px;">
                     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                        <a href="index?status=all" class="status-pill" style="<?php echo $filter_status === 'all' ? 'background:#0f172a; color:#fff;' : 'background:#f1f5f9; color:#475569;'; ?>">All</a>
-                        <a href="index?status=published" class="status-pill" style="<?php echo $filter_status === 'published' ? 'background:#16a34a; color:#fff;' : 'background:#f1f5f9; color:#475569;'; ?>">Published</a>
-                        <a href="index?status=draft" class="status-pill" style="<?php echo $filter_status === 'draft' ? 'background:#d97706; color:#fff;' : 'background:#f1f5f9; color:#475569;'; ?>">Drafts</a>
+                        <a href="?status=all" class="status-pill" style="<?php echo $filter_status === 'all' ? 'background:#0f172a; color:#fff;' : 'background:#f1f5f9; color:#475569;'; ?>">All</a>
+                        <a href="?status=published" class="status-pill" style="<?php echo $filter_status === 'published' ? 'background:#16a34a; color:#fff;' : 'background:#f1f5f9; color:#475569;'; ?>">Published</a>
+                        <a href="?status=draft" class="status-pill" style="<?php echo $filter_status === 'draft' ? 'background:#d97706; color:#fff;' : 'background:#f1f5f9; color:#475569;'; ?>">Drafts</a>
                     </div>
                     <form method="GET" style="display:flex; gap:8px;">
                         <input type="hidden" name="status" value="<?php echo htmlspecialchars($filter_status); ?>">
@@ -490,7 +490,7 @@ $blog_ad_title = $site_settings['blog_ad_title'] ?? 'Admissions Open 2026-27';
                         <i class="fas fa-feather-alt" style="font-size:2.8rem; color:#cbd5e1; margin-bottom:12px;"></i>
                         <h3 style="margin:0 0 6px 0; color:#334155;">No Blog Articles Yet</h3>
                         <p style="margin:0 0 18px 0;">Start publishing SEO-optimized articles to drive organic traffic from Google.</p>
-                        <a href="index?action=new" class="btn-portal" style="text-decoration:none;">Write First Article</a>
+                        <a href="?action=new" class="btn-portal" style="text-decoration:none;">Write First Article</a>
                     </div>
                 <?php else: ?>
                     <div class="blogs-table-wrap">
@@ -548,7 +548,7 @@ $blog_ad_title = $site_settings['blog_ad_title'] ?? 'Admissions Open 2026-27';
                                     <td class="col-actions">
                                         <div style="display:inline-flex; gap:6px; align-items:center; justify-content:flex-end;">
                                             <a href="<?php echo $base_app_url; ?>/blog/<?php echo urlencode($p['slug']); ?>" target="_blank" class="action-icon-btn" style="background:#e0f2fe; color:#0284c7;" title="View Live"><i class="fas fa-eye"></i></a>
-                                            <a href="index?edit=<?php echo $p['id']; ?>" class="action-icon-btn" style="background:#eff6ff; color:#2563eb;" title="Edit Article"><i class="fas fa-edit"></i></a>
+                                            <a href="?edit=<?php echo $p['id']; ?>" class="action-icon-btn" style="background:#eff6ff; color:#2563eb;" title="Edit Article"><i class="fas fa-edit"></i></a>
                                             <a href="?delete=<?php echo $p['id']; ?>" class="action-icon-btn" style="background:#fef2f2; color:#dc2626;" onclick="return confirm('Delete this blog article permanently?')" title="Delete"><i class="fas fa-trash"></i></a>
                                         </div>
                                     </td>

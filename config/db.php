@@ -1054,6 +1054,68 @@ function runAutoMigrator($conn) {
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
         }
 
+        // 27. Teacher Educational Details PDF Columns
+        $checkTeacherEduPdf = $conn->query("SHOW COLUMNS FROM teachers LIKE 'educational_details_pdf'");
+        if ($checkTeacherEduPdf && $checkTeacherEduPdf->num_rows == 0) {
+            $conn->query("ALTER TABLE teachers ADD COLUMN educational_details_pdf VARCHAR(255) NULL AFTER photo, ADD COLUMN educational_pdf_uploaded_at TIMESTAMP NULL AFTER educational_details_pdf");
+        }
+
+        // 28. Teacher Resume & Bank Passbook PDF Columns
+        $checkTeacherResumePdf = $conn->query("SHOW COLUMNS FROM teachers LIKE 'resume_pdf'");
+        if ($checkTeacherResumePdf && $checkTeacherResumePdf->num_rows == 0) {
+            $conn->query("ALTER TABLE teachers ADD COLUMN resume_pdf VARCHAR(255) NULL AFTER educational_pdf_uploaded_at, ADD COLUMN passbook_pdf VARCHAR(255) NULL AFTER resume_pdf");
+        }
+
+        // 29. Teacher Documents Review Status & Remark Columns
+        $checkTeacherDocsReview = $conn->query("SHOW COLUMNS FROM teachers LIKE 'docs_review_status'");
+        if ($checkTeacherDocsReview && $checkTeacherDocsReview->num_rows == 0) {
+            $conn->query("ALTER TABLE teachers ADD COLUMN docs_review_status ENUM('pending', 'verified', 'rejected') DEFAULT 'pending' AFTER passbook_pdf, ADD COLUMN docs_review_remark VARCHAR(255) NULL AFTER docs_review_status");
+        }
+
+        // 30. Weekly Student Progress, Parent Tasks & Teacher Reminder Notifications
+        $checkWeeklyProgress = $conn->query("SHOW TABLES LIKE 'weekly_progress'");
+        if ($checkWeeklyProgress && $checkWeeklyProgress->num_rows == 0) {
+            $conn->query("CREATE TABLE IF NOT EXISTS weekly_progress (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                student_id INT NOT NULL,
+                academic_group VARCHAR(100) NULL,
+                submitted_by_role ENUM('admin', 'teacher') DEFAULT 'teacher',
+                submitted_by_id INT NOT NULL,
+                submitted_by_name VARCHAR(120) NULL,
+                week_label VARCHAR(80) NULL,
+                subject_progress_json LONGTEXT NOT NULL,
+                parent_task TEXT NULL,
+                parent_task_completed TINYINT(1) DEFAULT 0,
+                parent_task_completed_at TIMESTAMP NULL,
+                parent_note VARCHAR(255) NULL,
+                entry_date DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                INDEX idx_student_entry (student_id, entry_date),
+                INDEX idx_task_done (student_id, parent_task_completed)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
+
+            $conn->query("CREATE TABLE IF NOT EXISTS teacher_notifications (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                teacher_id INT NOT NULL,
+                title VARCHAR(200) NOT NULL,
+                message TEXT NOT NULL,
+                target_url VARCHAR(255) DEFAULT 'weekly_progress',
+                is_read TINYINT(1) DEFAULT 0,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                INDEX idx_teacher_read (teacher_id, is_read)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
+        }
+
+        // 31. Teacher Assigned Task Highlight & Completion Reply Columns
+        $checkTaskCols = $conn->query("SHOW COLUMNS FROM teacher_notifications LIKE 'is_highlighted'");
+        if ($checkTaskCols && $checkTaskCols->num_rows == 0) {
+            $conn->query("ALTER TABLE teacher_notifications
+                ADD COLUMN is_highlighted TINYINT(1) DEFAULT 0 AFTER is_read,
+                ADD COLUMN teacher_reply TEXT NULL AFTER is_highlighted,
+                ADD COLUMN completed_at DATETIME NULL AFTER teacher_reply,
+                ADD COLUMN assigned_by VARCHAR(100) NULL AFTER completed_at");
+        }
+
         // Restore MySQLi reporting mode
         $driver->report_mode = $prev_report;
         

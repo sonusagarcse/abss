@@ -132,10 +132,10 @@ if ($res) {
                 <p style="margin:0; color:#64748b;">Add and organize blog topic categories.</p>
             </div>
             <div style="display:flex; gap:10px;">
-                <a href="index" class="btn-glass" style="text-decoration:none; display:inline-flex; align-items:center; gap:8px;">
+                <a href="./" class="btn-glass" style="text-decoration:none; display:inline-flex; align-items:center; gap:8px;">
                     <i class="fas fa-list-ul"></i> All Blog Posts
                 </a>
-                <a href="index?action=new" class="btn-portal" style="text-decoration:none; display:inline-flex; align-items:center; gap:8px;">
+                <a href="./?action=new" class="btn-portal" style="text-decoration:none; display:inline-flex; align-items:center; gap:8px;">
                     <i class="fas fa-plus"></i> Write New Post
                 </a>
             </div>

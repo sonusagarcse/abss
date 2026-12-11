@@ -100,6 +100,11 @@ $faculty_name = $_SESSION['teacher_name'] ?? 'Faculty Member';
             </a>
         </li>
         <li class="nav-item">
+            <a href="weekly_progress" class="nav-link <?= $current_page == 'weekly_progress' ? 'active' : '' ?>">
+                <i class="fas fa-chart-line"></i> Weekly Progress
+            </a>
+        </li>
+        <li class="nav-item">
             <a href="expenses" class="nav-link <?= $current_page == 'expenses' ? 'active' : '' ?>">
                 <i class="fas fa-receipt"></i> Expense Claims
             </a>
@@ -112,6 +117,11 @@ $faculty_name = $_SESSION['teacher_name'] ?? 'Faculty Member';
         <li class="nav-item">
             <a href="notices" class="nav-link <?= $current_page == 'notices' ? 'active' : '' ?>">
                 <i class="fas fa-bullhorn"></i> Notice Board
+            </a>
+        </li>
+        <li class="nav-item">
+            <a href="documents" class="nav-link <?= $current_page == 'documents' ? 'active' : '' ?>">
+                <i class="fas fa-folder-open"></i> My Documents (PDF)
             </a>
         </li>
     </ul>

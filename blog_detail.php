@@ -192,7 +192,19 @@ $keyword_tags = array_filter(array_map('trim', explode(',', $post['meta_keywords
 
                     <!-- Main Body -->
                     <div class="blog-article-content">
-                        <?= $post['content'] ?>
+                        <?php
+                        $clean_content = (string)$post['content'];
+                        // Strip empty Quill/editor paragraphs like <p><br></p> or <p>&nbsp;</p>
+                        $clean_content = preg_replace('/<p[^>]*>(?:\s|&nbsp;|<br\s*\/?>)*<\/p>/i', '', $clean_content);
+                        // Collapse multiple consecutive <br> tags
+                        $clean_content = preg_replace('/(<br\s*\/?>\s*){2,}/i', '<br>', $clean_content);
+                        // Convert plain-text double-newlines to clean paragraphs if no HTML block tags exist
+                        if (!preg_match('/<(p|h[1-6]|ul|ol|div|blockquote|table)\b/i', $clean_content)) {
+                            $paragraphs = array_filter(array_map('trim', preg_split('/\r?\n\s*\r?\n/', trim($clean_content))));
+                            $clean_content = '<p>' . implode('</p><p>', array_map('nl2br', $paragraphs)) . '</p>';
+                        }
+                        echo $clean_content;
+                        ?>
                     </div>
 
                     <!-- Keywords / Tags -->
@@ -247,127 +259,122 @@ $keyword_tags = array_filter(array_map('trim', explode(',', $post['meta_keywords
                 <?php endif; ?>
             </main>
 
-            <!-- RIGHT COLUMN: SIDEBAR (ADVERTISEMENT IMAGE + RELEVANT LINKS) -->
+            <!-- RIGHT COLUMN: SIDEBAR (SCROLLABLE TOP WIDGETS + STICKY RELEVANT LINKS) -->
             <aside class="blog-sidebar-col">
-                <div class="blog-sidebar-sticky">
-
-                    <!-- 1. ADVERTISEMENT / PROMOTIONAL BANNER OPTION -->
-                    <?php if ($blog_ad_enabled): ?>
-                        <div class="sidebar-widget ad-widget">
-                            <div class="ad-label">Featured Announcement</div>
-                            <?php if (!empty($blog_ad_image) && file_exists(__DIR__ . '/' . $blog_ad_image)): ?>
-                                <a href="<?= htmlspecialchars($blog_ad_link) ?>" <?= (strpos($blog_ad_link, 'http') === 0) ? 'target="_blank" rel="noopener"' : '' ?> class="ad-image-link">
-                                    <img src="<?= htmlspecialchars($blog_ad_image) ?>" alt="<?= htmlspecialchars($blog_ad_title) ?>" loading="lazy" decoding="async">
-                                </a>
-                            <?php else: ?>
-                                <!-- Default High-Converting Campus Ad Card when no custom ad image is uploaded -->
-                                <a href="<?= htmlspecialchars($blog_ad_link) ?>" class="default-ad-card">
-                                    <div class="default-ad-img">
-                                        <img src="images/home.jpeg" alt="<?= htmlspecialchars($blog_ad_title) ?>" loading="lazy" decoding="async">
-                                        <span class="default-ad-pill">Session 2026-27</span>
-                                    </div>
-                                    <div class="default-ad-body">
-                                        <h4><?= htmlspecialchars($blog_ad_title) ?></h4>
-                                        <p>Residential Coaching for Netarhat, Sainik School, Navodaya &amp; Simultala.</p>
-                                        <span class="default-ad-cta">Register Now <i class="fas fa-arrow-right"></i></span>
-                                    </div>
-                                </a>
-                            <?php endif; ?>
-                        </div>
-                    <?php endif; ?>
-
-                    <!-- 2. RELEVANT LINKS WIDGET -->
-                    <div class="sidebar-widget">
-                        <h3 class="widget-title"><i class="fas fa-link" style="color:#2563eb;"></i> Relevant Links</h3>
-                        <ul class="relevant-links-list">
-                            <li>
-                                <a href="admission.php">
-                                    <span class="rl-icon" style="background:#eff6ff; color:#2563eb;"><i class="fas fa-user-plus"></i></span>
-                                    <div>
-                                        <strong>Online Admission 2026-27</strong>
-                                        <small>Reserve entrance test seat</small>
-                                    </div>
-                                    <i class="fas fa-chevron-right rl-arrow"></i>
-                                </a>
-                            </li>
-                            <li>
-                                <a href="assets/Prospectus ABSS.pdf" download>
-                                    <span class="rl-icon" style="background:#fef2f2; color:#dc2626;"><i class="fas fa-file-pdf"></i></span>
-                                    <div>
-                                        <strong>Download Prospectus (PDF)</strong>
-                                        <small>Fee structure &amp; syllabus</small>
-                                    </div>
-                                    <i class="fas fa-download rl-arrow"></i>
-                                </a>
-                            </li>
-                            <li>
-                                <a href="parent/login.php">
-                                    <span class="rl-icon" style="background:#f0fdf4; color:#16a34a;"><i class="fas fa-user-friends"></i></span>
-                                    <div>
-                                        <strong>Parent &amp; Student Portal</strong>
-                                        <small>Results, attendance &amp; fees</small>
-                                    </div>
-                                    <i class="fas fa-chevron-right rl-arrow"></i>
-                                </a>
-                            </li>
-                            <li>
-                                <a href="gallery.php">
-                                    <span class="rl-icon" style="background:#f5f3ff; color:#7c3aed;"><i class="fas fa-images"></i></span>
-                                    <div>
-                                        <strong>Campus Photo &amp; Video Gallery</strong>
-                                        <small>See hostel &amp; classroom life</small>
-                                    </div>
-                                    <i class="fas fa-chevron-right rl-arrow"></i>
-                                </a>
-                            </li>
-                            <li>
-                                <a href="contact.php">
-                                    <span class="rl-icon" style="background:#fffbeb; color:#d97706;"><i class="fas fa-phone-alt"></i></span>
-                                    <div>
-                                        <strong>Admission Helpline</strong>
-                                        <small>+91 9523012888 (Mon–Sat)</small>
-                                    </div>
-                                    <i class="fas fa-chevron-right rl-arrow"></i>
-                                </a>
-                            </li>
-                        </ul>
+                <!-- 1. ADVERTISEMENT / PROMOTIONAL BANNER OPTION -->
+                <?php if ($blog_ad_enabled): ?>
+                    <div class="sidebar-widget ad-widget">
+                        <div class="ad-label">Featured Announcement</div>
+                        <?php if (!empty($blog_ad_image) && file_exists(__DIR__ . '/' . $blog_ad_image)): ?>
+                            <a href="<?= htmlspecialchars($blog_ad_link) ?>" <?= (strpos($blog_ad_link, 'http') === 0) ? 'target="_blank" rel="noopener"' : '' ?> class="ad-image-link">
+                                <img src="<?= htmlspecialchars($blog_ad_image) ?>" alt="<?= htmlspecialchars($blog_ad_title) ?>" loading="lazy" decoding="async">
+                            </a>
+                        <?php else: ?>
+                            <a href="<?= htmlspecialchars($blog_ad_link) ?>" class="default-ad-card">
+                                <div class="default-ad-img">
+                                    <img src="images/home.jpeg" alt="<?= htmlspecialchars($blog_ad_title) ?>" loading="lazy" decoding="async">
+                                    <span class="default-ad-pill">Session 2026-27</span>
+                                </div>
+                                <div class="default-ad-body">
+                                    <h4><?= htmlspecialchars($blog_ad_title) ?></h4>
+                                    <p>Residential Coaching for Netarhat, Sainik School, Navodaya &amp; Simultala.</p>
+                                    <span class="default-ad-cta">Register Now <i class="fas fa-arrow-right"></i></span>
+                                </div>
+                            </a>
+                        <?php endif; ?>
                     </div>
+                <?php endif; ?>
 
-                    <!-- 3. RECENT / TRENDING ARTICLES -->
-                    <?php if (!empty($related)): ?>
-                        <div class="sidebar-widget">
-                            <h3 class="widget-title"><i class="fas fa-fire" style="color:#ea580c;"></i> More Study Guides</h3>
-                            <div class="sidebar-posts-list">
-                                <?php foreach ($related as $sp): 
-                                    $sp_img = !empty($sp['featured_image']) ? $sp['featured_image'] : 'images/home.jpeg';
-                                ?>
-                                    <a href="blog/<?= urlencode($sp['slug']) ?>" class="sidebar-post-item">
-                                        <img src="<?= htmlspecialchars($sp_img) ?>" alt="<?= htmlspecialchars($sp['image_alt'] ?: $sp['title']) ?>" loading="lazy" decoding="async">
-                                        <div>
-                                            <span class="sp-cat"><?= htmlspecialchars($sp['category']) ?></span>
-                                            <h4><?= htmlspecialchars(mb_strimwidth($sp['title'], 0, 62, '...')) ?></h4>
-                                        </div>
-                                    </a>
-                                <?php endforeach; ?>
-                            </div>
+                <!-- 2. RECENT / TRENDING ARTICLES -->
+                <?php if (!empty($related)): ?>
+                    <div class="sidebar-widget">
+                        <h3 class="widget-title"><i class="fas fa-fire" style="color:#ea580c;"></i> More Study Guides</h3>
+                        <div class="sidebar-posts-list">
+                            <?php foreach ($related as $sp): 
+                                $sp_img = !empty($sp['featured_image']) ? $sp['featured_image'] : 'images/home.jpeg';
+                            ?>
+                                <a href="blog/<?= urlencode($sp['slug']) ?>" class="sidebar-post-item">
+                                    <img src="<?= htmlspecialchars($sp_img) ?>" alt="<?= htmlspecialchars($sp['image_alt'] ?: $sp['title']) ?>" loading="lazy" decoding="async">
+                                    <div>
+                                        <span class="sp-cat"><?= htmlspecialchars($sp['category']) ?></span>
+                                        <h4><?= htmlspecialchars(mb_strimwidth($sp['title'], 0, 62, '...')) ?></h4>
+                                    </div>
+                                </a>
+                            <?php endforeach; ?>
                         </div>
-                    <?php endif; ?>
+                    </div>
+                <?php endif; ?>
 
-                    <!-- 4. TOPICS / CATEGORIES -->
-                    <?php if (!empty($sidebar_cats)): ?>
-                        <div class="sidebar-widget">
-                            <h3 class="widget-title"><i class="fas fa-folder-open" style="color:#0d9488;"></i> Categories</h3>
-                            <div style="display:flex; flex-direction:column; gap:8px;">
-                                <?php foreach ($sidebar_cats as $sc): ?>
-                                    <a href="blog?cat=<?= urlencode($sc['category']) ?>" class="sidebar-cat-row">
-                                        <span><?= htmlspecialchars($sc['category']) ?></span>
-                                        <span class="sc-count"><?= (int)$sc['cnt'] ?></span>
-                                    </a>
-                                <?php endforeach; ?>
-                            </div>
+                <!-- 3. TOPICS / CATEGORIES -->
+                <?php if (!empty($sidebar_cats)): ?>
+                    <div class="sidebar-widget">
+                        <h3 class="widget-title"><i class="fas fa-folder-open" style="color:#0d9488;"></i> Categories</h3>
+                        <div style="display:flex; flex-direction:column; gap:8px;">
+                            <?php foreach ($sidebar_cats as $sc): ?>
+                                <a href="blog?cat=<?= urlencode($sc['category']) ?>" class="sidebar-cat-row">
+                                    <span><?= htmlspecialchars($sc['category']) ?></span>
+                                    <span class="sc-count"><?= (int)$sc['cnt'] ?></span>
+                                </a>
+                            <?php endforeach; ?>
                         </div>
-                    <?php endif; ?>
+                    </div>
+                <?php endif; ?>
 
+                <!-- 4. RELEVANT LINKS WIDGET (STICKY ONLY) -->
+                <div class="sidebar-widget relevant-links-sticky">
+                    <h3 class="widget-title"><i class="fas fa-link" style="color:#2563eb;"></i> Relevant Links</h3>
+                    <ul class="relevant-links-list">
+                        <li>
+                            <a href="admission.php">
+                                <span class="rl-icon" style="background:#eff6ff; color:#2563eb;"><i class="fas fa-user-plus"></i></span>
+                                <div>
+                                    <strong>Online Admission 2026-27</strong>
+                                    <small>Reserve entrance test seat</small>
+                                </div>
+                                <i class="fas fa-chevron-right rl-arrow"></i>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="assets/Prospectus ABSS.pdf" download>
+                                <span class="rl-icon" style="background:#fef2f2; color:#dc2626;"><i class="fas fa-file-pdf"></i></span>
+                                <div>
+                                    <strong>Download Prospectus (PDF)</strong>
+                                    <small>Fee structure &amp; syllabus</small>
+                                </div>
+                                <i class="fas fa-download rl-arrow"></i>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="parent/login.php">
+                                <span class="rl-icon" style="background:#f0fdf4; color:#16a34a;"><i class="fas fa-user-friends"></i></span>
+                                <div>
+                                    <strong>Parent &amp; Student Portal</strong>
+                                    <small>Results, attendance &amp; fees</small>
+                                </div>
+                                <i class="fas fa-chevron-right rl-arrow"></i>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="gallery.php">
+                                <span class="rl-icon" style="background:#f5f3ff; color:#7c3aed;"><i class="fas fa-images"></i></span>
+                                <div>
+                                    <strong>Campus Photo &amp; Video Gallery</strong>
+                                    <small>See hostel &amp; classroom life</small>
+                                </div>
+                                <i class="fas fa-chevron-right rl-arrow"></i>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="contact.php">
+                                <span class="rl-icon" style="background:#fffbeb; color:#d97706;"><i class="fas fa-phone-alt"></i></span>
+                                <div>
+                                    <strong>Admission Helpline</strong>
+                                    <small>+91 9523012888 (Mon–Sat)</small>
+                                </div>
+                                <i class="fas fa-chevron-right rl-arrow"></i>
+                            </a>
+                        </li>
+                    </ul>
                 </div>
             </aside>
         </div>
@@ -375,6 +382,7 @@ $keyword_tags = array_filter(array_map('trim', explode(',', $post['meta_keywords
 </section>
 
 <style>
+    body { overflow-x: clip !important; }
     .blog-detail-wrapper {
         background: #f8fafc;
         padding: 32px 0 80px;
@@ -403,14 +411,16 @@ $keyword_tags = array_filter(array_map('trim', explode(',', $post['meta_keywords
         display: grid;
         grid-template-columns: minmax(0, 1fr) 340px;
         gap: 32px;
-        align-items: start;
+        align-items: stretch;
     }
-    .blog-sidebar-sticky {
-        position: sticky;
-        top: 90px;
+    .blog-sidebar-col {
         display: flex;
         flex-direction: column;
         gap: 24px;
+    }
+    .relevant-links-sticky {
+        position: sticky;
+        top: 90px;
     }
 
     /* Main Article Card */
@@ -524,30 +534,32 @@ $keyword_tags = array_filter(array_map('trim', explode(',', $post['meta_keywords
     /* Editorial Typography */
     .blog-article-content {
         color: #1e293b;
-        font-size: 1.06rem;
-        line-height: 1.85;
+        font-size: 1.05rem;
+        line-height: 1.75;
     }
     .blog-article-content h2 {
-        font-size: 1.45rem;
+        font-size: 1.42rem;
         font-weight: 900;
         color: #0f172a;
-        margin: 32px 0 14px;
+        margin: 26px 0 10px;
         padding-left: 14px;
         border-left: 4px solid #2563eb;
         line-height: 1.3;
     }
     .blog-article-content h3 {
-        font-size: 1.18rem;
+        font-size: 1.16rem;
         font-weight: 800;
         color: #0f172a;
-        margin: 24px 0 10px;
+        margin: 20px 0 8px;
     }
-    .blog-article-content p { margin: 0 0 18px; }
+    .blog-article-content p { margin: 0 0 14px; }
+    .blog-article-content p:empty { display: none; }
+    .blog-article-content br + br { display: none; }
     .blog-article-content ul, .blog-article-content ol {
-        margin: 0 0 20px;
+        margin: 0 0 16px;
         padding-left: 24px;
     }
-    .blog-article-content li { margin-bottom: 10px; }
+    .blog-article-content li { margin-bottom: 6px; }
     .blog-article-content blockquote {
         margin: 24px 0;
         padding: 18px 24px;
@@ -821,7 +833,7 @@ $keyword_tags = array_filter(array_map('trim', explode(',', $post['meta_keywords
         .blog-layout-2col {
             grid-template-columns: 1fr;
         }
-        .blog-sidebar-sticky {
+        .relevant-links-sticky {
             position: static;
         }
     }

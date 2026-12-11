@@ -384,7 +384,9 @@ include __DIR__ . '/../includes/header.php';
 </style>
 
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
 <script>
+const ACTIVE_PYQ_GATEWAY = <?= json_encode($settings['active_payment_gateway'] ?? 'razorpay') ?>;
 function openPyqPayModal(id, title, price) {
     document.getElementById('payPyqId').value = id;
     document.getElementById('modalPyqTitle').textContent = title;
@@ -408,6 +410,34 @@ function startPyqPayment(e) {
     fd.append('buyer_name', document.getElementById('payBuyerName').value.trim());
     fd.append('buyer_phone', document.getElementById('payBuyerPhone').value.trim());
     fd.append('buyer_email', document.getElementById('payBuyerEmail').value.trim());
+
+    if (ACTIVE_PYQ_GATEWAY === 'cashfree') {
+        fetch('pyq/cashfree_order.php', { method: 'POST', body: fd })
+            .then(r => r.json())
+            .then(data => {
+                if (!data.success) throw new Error(data.message || 'Could not initiate Cashfree order.');
+                const cashfree = Cashfree({ mode: data.mode || 'sandbox' });
+                const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+                cashfree.checkout({
+                    paymentSessionId: data.payment_session_id,
+                    redirectTarget: isLocal ? '_modal' : '_self'
+                }).then(function(result) {
+                    if (result && result.error) {
+                        errBox.textContent = result.error.message || 'Payment cancelled or failed.';
+                        errBox.style.display = 'block';
+                    } else if (result && (result.paymentDetails || result.redirect)) {
+                        window.location.href = 'pyq/cashfree_verify.php?order_id=' + encodeURIComponent(data.order_id) + '&token=' + encodeURIComponent(data.download_token);
+                    }
+                });
+            })
+            .catch(err => {
+                errBox.textContent = err.message;
+                errBox.style.display = 'block';
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-lock"></i> Proceed to Pay &amp; Download';
+            });
+        return false;
+    }
 
     fetch('pyq/razorpay_order.php', { method: 'POST', body: fd })
         .then(r => r.json())

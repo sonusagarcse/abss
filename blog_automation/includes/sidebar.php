@@ -84,11 +84,11 @@ $user_display = $_SESSION['blog_auto_name'] ?? 'Blog Manager';
 
     <nav style="flex: 1; overflow-y: auto;">
         <span class="ba-nav-title">Blog Management</span>
-        <a href="<?php echo $panel_url; ?>index" class="ba-nav-link <?php echo ($current_page === 'index' && !isset($_GET['action'])) ? 'active' : ''; ?>">
+        <a href="<?php echo $panel_url; ?>" class="ba-nav-link <?php echo ($current_page === 'index' && !isset($_GET['action'])) ? 'active' : ''; ?>">
             <i class="fas fa-blog" style="color: #2563eb; width: 20px; text-align: center;"></i>
             <span>All Blog Posts</span>
         </a>
-        <a href="<?php echo $panel_url; ?>index?action=new" class="ba-nav-link <?php echo (isset($_GET['action']) && $_GET['action'] === 'new') ? 'active' : ''; ?>">
+        <a href="<?php echo $panel_url; ?>?action=new" class="ba-nav-link <?php echo (isset($_GET['action']) && $_GET['action'] === 'new') ? 'active' : ''; ?>">
             <i class="fas fa-plus-circle" style="color: #0284c7; width: 20px; text-align: center;"></i>
             <span>Write New Post</span>
         </a>

@@ -1,8 +1,8 @@
 <?php
 // parent/verify_payment.php - Resilient, Hardened Razorpay Payment Verification
-require_once __DIR__ . '/../../includes/security.php';
-require_once __DIR__ . '/../../config/db.php';
-require_once __DIR__ . '/../../includes/auth_helper.php';
+require_once __DIR__ . '/../includes/security.php';
+require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../includes/auth_helper.php';
 
 $conn = getDB();
 verify_and_restore_parent_session();
@@ -179,7 +179,7 @@ if ($http_status === 200) {
 
                 // Send Email
                 if (!empty($bill['parent_email'])) {
-                    require_once __DIR__ . '/../../includes/mail_helper.php';
+                    require_once __DIR__ . '/../includes/mail_helper.php';
                     $protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
                     $host = $_SERVER['HTTP_HOST'] ?? 'abss.lkvmbihar.in';
                     $base_url = (strpos($host, 'localhost') !== false) ? "http://localhost/abss" : "$protocol://$host";

@@ -80,10 +80,10 @@ AddType application/vnd.android.package-archive .apk .APK
     RewriteRule ^counseller/?(.*)$ /abss/counselor/$1 [R=301,L,QSA]
 
     # 1. External 301 Redirect: Remove .php from URL if requested directly by browser
-    # 1a. If index.php is requested, redirect to directory root
+    # 1a. If index.php or bare /index is requested, redirect to directory root
     RewriteCond %{REQUEST_METHOD} !POST
-    RewriteCond %{THE_REQUEST} \s/+(.*?/)?index\.php[\s?] [NC]
-    RewriteRule ^ /%1 [R=301,L,NE]
+    RewriteCond %{THE_REQUEST} \s/+(.*?/)?index(\.php)?[\s?] [NC]
+    RewriteRule ^ /%1 [R=301,L,NE,QSA]
 
     # 1b. Remove .php from all other URLs
     RewriteCond %{REQUEST_METHOD} !POST

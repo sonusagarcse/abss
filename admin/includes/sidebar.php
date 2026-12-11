@@ -12,13 +12,13 @@ $assets_url = $base_app_url . '/assets/';
 $is_notif_page = (strpos($_SERVER['PHP_SELF'], 'notifications') !== false || $current_page == 'notifications');
 
 // Define Active Category Groups
-$is_academics_active = in_array($current_page, ['students', 'attendance', 'assign_groups', 'results', 'syllabus', 'pyqs']);
-$is_finance_active = in_array($current_page, ['fees', 'student_dues', 'fine_system', 'view_bill', 'receipt']);
+$is_academics_active = in_array($current_page, ['students', 'attendance', 'assign_groups', 'results', 'syllabus', 'pyqs', 'weekly_progress']);
+$is_finance_active = in_array($current_page, ['fees', 'student_dues', 'unpaid_deposits', 'fine_system', 'view_bill', 'receipt']);
 $is_teacher_active = in_array($current_page, ['teachers', 'teacher_attendance', 'teacher_expenses', 'teacher_invoices', 'print_teacher_invoice', 'counselors']);
 $is_parents_active = in_array($current_page, ['parents', 'documents', 'document_approvals']);
 $is_communication_active = in_array($current_page, ['whatsapp', 'notices', 'inquiries', 'tickets']) || $is_notif_page;
 $is_blog_active = in_array($current_page, ['blogs', 'blog_categories']);
-$is_portal_active = in_array($current_page, ['admissions', 'schools', 'achievers', 'gallery', 'visitors', 'settings', 'ip_firewall']);
+$is_portal_active = in_array($current_page, ['admissions', 'schools', 'achievers', 'gallery', 'visitors', 'settings', 'payment_gateway', 'ip_firewall']);
 ?>
 
 <style>
@@ -241,7 +241,7 @@ $is_portal_active = in_array($current_page, ['admissions', 'schools', 'achievers
                     <span>Students &amp; Study</span>
                 </div>
                 <div class="toggle-meta">
-                    <span class="count-pill">6</span>
+                    <span class="count-pill">7</span>
                     <i class="fas fa-chevron-down submenu-arrow"></i>
                 </div>
             </div>
@@ -267,6 +267,11 @@ $is_portal_active = in_array($current_page, ['admissions', 'schools', 'achievers
                     </a>
                 </li>
                 <li>
+                    <a href="<?php echo $admin_url; ?>weekly_progress" class="sub-link <?php echo $current_page == 'weekly_progress' ? 'active' : ''; ?>">
+                        <i class="fas fa-chart-line" style="color: #7c3aed;"></i> Weekly Progress &amp; Tasks
+                    </a>
+                </li>
+                <li>
                     <a href="<?php echo $admin_url; ?>syllabus" class="sub-link <?php echo $current_page == 'syllabus' ? 'active' : ''; ?>">
                         <i class="fas fa-book-open"></i> Academic Syllabus
                     </a>
@@ -287,7 +292,7 @@ $is_portal_active = in_array($current_page, ['admissions', 'schools', 'achievers
                     <span>Fee &amp; Finance</span>
                 </div>
                 <div class="toggle-meta">
-                    <span class="count-pill">3</span>
+                    <span class="count-pill">4</span>
                     <i class="fas fa-chevron-down submenu-arrow"></i>
                 </div>
             </div>
@@ -300,6 +305,11 @@ $is_portal_active = in_array($current_page, ['admissions', 'schools', 'achievers
                 <li>
                     <a href="<?php echo $admin_url; ?>student_dues" class="sub-link <?php echo $current_page == 'student_dues' ? 'active' : ''; ?>">
                         <i class="fas fa-hand-holding-usd" style="color: #dc2626;"></i> Student Dues &amp; Fines
+                    </a>
+                </li>
+                <li>
+                    <a href="<?php echo $admin_url; ?>unpaid_deposits" class="sub-link <?php echo $current_page == 'unpaid_deposits' ? 'active' : ''; ?>">
+                        <i class="fas fa-shield-alt" style="color: #7c3aed;"></i> Deposits &amp; One-Time Fees
                     </a>
                 </li>
                 <li>
@@ -464,7 +474,7 @@ $is_portal_active = in_array($current_page, ['admissions', 'schools', 'achievers
                     <span>Portal &amp; System</span>
                 </div>
                 <div class="toggle-meta">
-                    <span class="count-pill">7</span>
+                    <span class="count-pill">8</span>
                     <i class="fas fa-chevron-down submenu-arrow"></i>
                 </div>
             </div>
@@ -497,6 +507,11 @@ $is_portal_active = in_array($current_page, ['admissions', 'schools', 'achievers
                 <li>
                     <a href="<?php echo $admin_url; ?>settings" class="sub-link <?php echo $current_page == 'settings' ? 'active' : ''; ?>">
                         <i class="fas fa-sliders-h"></i> Web Settings
+                    </a>
+                </li>
+                <li>
+                    <a href="<?php echo $admin_url; ?>payment_gateway" class="sub-link <?php echo $current_page == 'payment_gateway' ? 'active' : ''; ?>">
+                        <i class="fas fa-credit-card" style="color: #2563eb;"></i> Payment Gateway
                     </a>
                 </li>
                 <li>

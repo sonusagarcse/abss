@@ -104,6 +104,11 @@ $current_page = str_replace('.php', '', basename($_SERVER['PHP_SELF']));
             </a>
         </li>
         <li class="nav-item">
+            <a href="weekly_progress" class="nav-link <?php echo $current_page == 'weekly_progress' ? 'active' : ''; ?>">
+                <i class="fas fa-chart-line"></i> Weekly Progress &amp; Tasks
+            </a>
+        </li>
+        <li class="nav-item">
             <a href="fees" class="nav-link <?php echo $current_page == 'fees' ? 'active' : ''; ?>">
                 <i class="fas fa-wallet"></i> Dues & Fees Ledger
             </a>

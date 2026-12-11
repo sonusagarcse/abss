@@ -306,41 +306,71 @@ $total_payable_amount = $remaining_balance;
 $amount_in_words = amountToWords($remaining_balance > 0 ? $remaining_balance : $total_billed_amount);
 $invoice_no = get_invoice_no($bill);
 
-// Server-side Razorpay Order Generation for UPI Intent & WebViews
+// Determine Active Payment Gateway ('razorpay' or 'cashfree')
+$active_gateway = $settings['active_payment_gateway'] ?? 'razorpay';
+$cf_session_id = '';
+$cf_order_id = '';
+$cf_error = '';
+$cf_mode = (($settings['cashfree_env'] ?? 'sandbox') === 'production') ? 'production' : 'sandbox';
 $razorpay_order_id = '';
-if ($bill['status'] === 'unpaid' && !empty($razorpay_key) && !empty($razorpay_secret) && strpos($razorpay_key, 'rzp_') === 0) {
-    try {
-        $order_payload = [
-            'amount' => (int)round($total_payable_amount * 100),
-            'currency' => 'INR',
-            'receipt' => 'RCPT_' . $bill['id'] . '_' . substr(md5(uniqid()), 0, 8),
-            'notes' => [
-                'bill_id' => (string)$bill['id'],
-                'student_id' => (string)$bill['student_id'],
-                'parent_id' => (string)$_SESSION['parent_id']
-            ]
-        ];
 
-        $ch_ord = curl_init('https://api.razorpay.com/v1/orders');
-        curl_setopt($ch_ord, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch_ord, CURLOPT_POST, true);
-        curl_setopt($ch_ord, CURLOPT_POSTFIELDS, json_encode($order_payload));
-        curl_setopt($ch_ord, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
-        curl_setopt($ch_ord, CURLOPT_USERPWD, $razorpay_key . ':' . $razorpay_secret);
-        curl_setopt($ch_ord, CURLOPT_TIMEOUT, 8);
-        $order_resp = curl_exec($ch_ord);
-        $order_code = curl_getinfo($ch_ord, CURLINFO_HTTP_CODE);
-        curl_close($ch_ord);
-
-        if ($order_code === 200) {
-            $order_json = json_decode($order_resp, true);
-            if (!empty($order_json['id'])) {
-                $razorpay_order_id = $order_json['id'];
-            }
+if ($bill['status'] === 'unpaid') {
+    if ($active_gateway === 'cashfree') {
+        require_once __DIR__ . '/../includes/cashfree_helper.php';
+        $proto = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+        $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+        $base_url = (strpos($host, 'localhost') !== false) ? "http://localhost/abss" : "$proto://$host";
+        $cf_order_id = 'BILL_' . $bill['id'] . '_' . time();
+        $return_url = $base_url . "/parent/cashfree_verify.php?bill_id=" . $bill['id'] . "&order_id={order_id}";
+        $cf_res = cashfree_create_order(
+            $settings,
+            $cf_order_id,
+            $total_payable_amount,
+            'PARENT_' . $_SESSION['parent_id'],
+            $bill['parent_name'] ?? $bill['student_name'],
+            $bill['phone'] ?? '',
+            $bill['parent_email'] ?? '',
+            $return_url
+        );
+        if (!empty($cf_res['success'])) {
+            $cf_session_id = $cf_res['payment_session_id'];
+            $cf_mode = $cf_res['mode'];
+        } else {
+            $cf_error = $cf_res['error'] ?? 'Failed to initialize Cashfree session.';
         }
-    } catch (Exception $oe) {
-        // Fallback gracefully to direct checkout if order API is unreachable
-        error_log("Razorpay Order API Error: " . $oe->getMessage());
+    } elseif (!empty($razorpay_key) && !empty($razorpay_secret) && strpos($razorpay_key, 'rzp_') === 0) {
+        try {
+            $order_payload = [
+                'amount' => (int)round($total_payable_amount * 100),
+                'currency' => 'INR',
+                'receipt' => 'RCPT_' . $bill['id'] . '_' . substr(md5(uniqid()), 0, 8),
+                'notes' => [
+                    'bill_id' => (string)$bill['id'],
+                    'student_id' => (string)$bill['student_id'],
+                    'parent_id' => (string)$_SESSION['parent_id']
+                ]
+            ];
+
+            $ch_ord = curl_init('https://api.razorpay.com/v1/orders');
+            curl_setopt($ch_ord, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch_ord, CURLOPT_POST, true);
+            curl_setopt($ch_ord, CURLOPT_POSTFIELDS, json_encode($order_payload));
+            curl_setopt($ch_ord, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
+            curl_setopt($ch_ord, CURLOPT_USERPWD, $razorpay_key . ':' . $razorpay_secret);
+            curl_setopt($ch_ord, CURLOPT_TIMEOUT, 8);
+            $order_resp = curl_exec($ch_ord);
+            $order_code = curl_getinfo($ch_ord, CURLINFO_HTTP_CODE);
+            curl_close($ch_ord);
+
+            if ($order_code === 200) {
+                $order_json = json_decode($order_resp, true);
+                if (!empty($order_json['id'])) {
+                    $razorpay_order_id = $order_json['id'];
+                }
+            }
+        } catch (Exception $oe) {
+            error_log("Razorpay Order API Error: " . $oe->getMessage());
+        }
     }
 }
 ?>
@@ -354,6 +384,7 @@ if ($bill['status'] === 'unpaid' && !empty($razorpay_key) && !empty($razorpay_se
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <style>
         body { font-family: 'Outfit', sans-serif; background: #525659; margin: 0; padding: 20px 10px; -webkit-print-color-adjust: exact; }
@@ -758,6 +789,29 @@ if ($bill['status'] === 'unpaid' && !empty($razorpay_key) && !empty($razorpay_se
 
     <script>
         function payWithRazorpay() {
+            <?php if ($active_gateway === 'cashfree'): ?>
+                var cfSessionId = "<?php echo htmlspecialchars($cf_session_id); ?>";
+                var cfOrderId = "<?php echo htmlspecialchars($cf_order_id); ?>";
+                var cfErr = <?php echo json_encode($cf_error); ?>;
+                if (!cfSessionId) {
+                    alert(cfErr || "Cashfree payment gateway is not configured or session failed. Please contact school admin.");
+                    return;
+                }
+                const cashfree = Cashfree({ mode: "<?php echo $cf_mode; ?>" });
+                const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+                cashfree.checkout({
+                    paymentSessionId: cfSessionId,
+                    redirectTarget: isLocal ? "_modal" : "_self"
+                }).then(function(result) {
+                    if (result && result.error) {
+                        alert(result.error.message || "Payment was cancelled or failed.");
+                    } else if (result && (result.paymentDetails || result.redirect)) {
+                        window.location.href = "cashfree_verify.php?bill_id=<?php echo (int)$bill['id']; ?>&order_id=" + encodeURIComponent(cfOrderId);
+                    }
+                });
+                return;
+            <?php endif; ?>
+
             var options = {
                 "key": "<?php echo htmlspecialchars($razorpay_key); ?>",
                 "amount": "<?php echo round($total_payable_amount * 100); ?>", // Amount in paise

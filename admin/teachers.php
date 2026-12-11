@@ -7,6 +7,103 @@ if (!is_dir($upload_dir)) {
     mkdir($upload_dir, 0755, true);
 }
 
+// Handle Admin Assign Task to Teacher(s)
+if (($_SERVER["REQUEST_METHOD"] ?? '') == "POST" && isset($_POST['assign_teacher_task'])) {
+    $target_tid = (int)($_POST['task_teacher_id'] ?? 0);
+    $task_title = trim($_POST['task_title'] ?? '');
+    $task_message = trim($_POST['task_message'] ?? '');
+    $task_url = trim($_POST['task_target_url'] ?? '');
+    $is_highlighted = isset($_POST['task_highlighted']) ? 1 : 0;
+    $assigned_by = $_SESSION['admin_name'] ?? 'Admin';
+
+    if ($task_title !== '' && $task_message !== '') {
+        $teacher_ids = [];
+        if ($target_tid > 0) {
+            $teacher_ids[] = $target_tid;
+        } else {
+            $res_all_t = $conn->query("SELECT id FROM teachers WHERE status = 'active'");
+            if ($res_all_t) {
+                while ($tr = $res_all_t->fetch_assoc()) {
+                    $teacher_ids[] = (int)$tr['id'];
+                }
+            }
+        }
+
+        $stmt_task = $conn->prepare("INSERT INTO teacher_notifications (teacher_id, title, message, target_url, is_read, is_highlighted, assigned_by) VALUES (?, ?, ?, ?, 0, ?, ?)");
+        if ($stmt_task) {
+            foreach ($teacher_ids as $tid_item) {
+                $stmt_task->bind_param("isssis", $tid_item, $task_title, $task_message, $task_url, $is_highlighted, $assigned_by);
+                $stmt_task->execute();
+            }
+            $stmt_task->close();
+        }
+        $target_label = $target_tid > 0 ? "Teacher #$target_tid" : "All Active Teachers (" . count($teacher_ids) . ")";
+        log_activity('teacher_task_assigned', "Assigned task '$task_title' to $target_label");
+    }
+    header("Location: teachers.php?task_sent=1");
+    exit();
+}
+
+// Handle Admin Teacher Documents Upload & Review
+if (($_SERVER["REQUEST_METHOD"] ?? '') == "POST" && isset($_POST['save_teacher_docs'])) {
+    $tid = (int)($_POST['doc_teacher_id'] ?? 0);
+    $review_status = in_array($_POST['docs_review_status'] ?? '', ['pending', 'verified', 'rejected']) ? $_POST['docs_review_status'] : 'pending';
+    $review_remark = trim($_POST['docs_review_remark'] ?? '');
+
+    if ($tid > 0) {
+        $docs_dir = __DIR__ . '/../uploads/teachers/docs/';
+        if (!is_dir($docs_dir)) mkdir($docs_dir, 0755, true);
+
+        $t_q = $conn->prepare("SELECT educational_details_pdf, resume_pdf, passbook_pdf FROM teachers WHERE id = ? LIMIT 1");
+        $t_q->bind_param("i", $tid);
+        $t_q->execute();
+        $cur = $t_q->get_result()->fetch_assoc();
+        $t_q->close();
+
+        if ($cur) {
+            $edu_path = $cur['educational_details_pdf'];
+            $resume_path = $cur['resume_pdf'];
+            $passbook_path = $cur['passbook_pdf'];
+            $edu_ts_sql = "";
+
+            $upload_fields = [
+                'admin_edu_pdf' => ['var' => &$edu_path, 'prefix' => 'edu', 'is_edu' => true],
+                'admin_resume_pdf' => ['var' => &$resume_path, 'prefix' => 'resume', 'is_edu' => false],
+                'admin_passbook_pdf' => ['var' => &$passbook_path, 'prefix' => 'passbook', 'is_edu' => false]
+            ];
+
+            foreach ($upload_fields as $field => &$cfg) {
+                if (isset($_FILES[$field]) && $_FILES[$field]['error'] === UPLOAD_ERR_OK && !empty($_FILES[$field]['name'])) {
+                    $f = $_FILES[$field];
+                    $ext = strtolower(pathinfo($f['name'], PATHINFO_EXTENSION));
+                    $fh = @fopen($f['tmp_name'], 'rb');
+                    $hdr = $fh ? fread($fh, 5) : '';
+                    if ($fh) fclose($fh);
+                    if ($ext === 'pdf' && strpos($hdr, '%PDF-') === 0 && $f['size'] <= 10 * 1024 * 1024) {
+                        $fname = $cfg['prefix'] . '_' . $tid . '_' . time() . '.pdf';
+                        if (move_uploaded_file($f['tmp_name'], $docs_dir . $fname)) {
+                            if (!empty($cfg['var']) && file_exists(__DIR__ . '/../' . $cfg['var'])) {
+                                @unlink(__DIR__ . '/../' . $cfg['var']);
+                            }
+                            $cfg['var'] = 'uploads/teachers/docs/' . $fname;
+                            if ($cfg['is_edu']) $edu_ts_sql = ", educational_pdf_uploaded_at = NOW()";
+                        }
+                    }
+                }
+            }
+            unset($cfg);
+
+            $upd = $conn->prepare("UPDATE teachers SET educational_details_pdf=?, resume_pdf=?, passbook_pdf=?, docs_review_status=?, docs_review_remark=? $edu_ts_sql WHERE id=?");
+            $upd->bind_param("sssssi", $edu_path, $resume_path, $passbook_path, $review_status, $review_remark, $tid);
+            $upd->execute();
+            $upd->close();
+            log_activity('teacher_docs_reviewed', "Admin updated/reviewed documents for Teacher #$tid ($review_status)");
+        }
+    }
+    header("Location: teachers.php");
+    exit();
+}
+
 // Handle Add/Edit Teacher
 if (($_SERVER["REQUEST_METHOD"] ?? '') == "POST" && isset($_POST['save_teacher'])) {
     $name = trim($_POST['name']);
@@ -267,6 +364,9 @@ if ($distinct_depts_res) {
                 <p style="margin: 4px 0 0; color: #64748b; font-size: 0.95rem;">Manage school teachers, faculty members, and administrative staff profiles.</p>
             </div>
             <div class="action-bar-right" style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <button type="button" class="btn-portal" style="background: linear-gradient(135deg, #d97706 0%, #f59e0b 100%);" onclick="openAssignTaskModal(0, 'All Active Teachers')">
+                    <i class="fas fa-tasks"></i> Assign Task
+                </button>
                 <a href="teacher_attendance.php" class="btn-portal" style="background: linear-gradient(135deg, #059669 0%, #10b981 100%); text-decoration:none; display:inline-flex; align-items:center; gap:8px;">
                     <i class="fas fa-calendar-check"></i> Staff Attendance
                 </a>
@@ -275,6 +375,12 @@ if ($distinct_depts_res) {
                 </button>
             </div>
         </div>
+
+        <?php if (isset($_GET['task_sent'])): ?>
+            <div style="background:#ecfdf5; border:1px solid #a7f3d0; color:#065f46; padding:12px 18px; border-radius:14px; margin-bottom:18px; font-weight:700; display:flex; align-items:center; gap:10px;">
+                <i class="fas fa-check-circle" style="color:#059669;"></i> Task assigned successfully! It will appear highlighted on the teacher's dashboard.
+            </div>
+        <?php endif; ?>
 
         <!-- Filter Bar: Status Tabs & Department Filter -->
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:20px;">
@@ -327,6 +433,26 @@ if ($distinct_depts_res) {
                                 <?php endif; ?>
                                 <div>
                                     <?php echo htmlspecialchars($row['name']); ?>
+                                    <div style="margin-top:4px; display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
+                                        <?php if (!empty($row['educational_details_pdf']) && file_exists(__DIR__ . '/../' . $row['educational_details_pdf'])): ?>
+                                            <a href="../<?php echo htmlspecialchars($row['educational_details_pdf']); ?>" target="_blank" style="background:#dcfce7; color:#15803d; padding:2px 7px; border-radius:6px; font-size:0.68rem; font-weight:800; text-decoration:none;"><i class="fas fa-file-pdf"></i> Edu</a>
+                                        <?php else: ?>
+                                            <span style="background:#fef3c7; color:#b45309; padding:2px 7px; border-radius:6px; font-size:0.68rem; font-weight:700;">Edu: Pending</span>
+                                        <?php endif; ?>
+                                        <?php if (!empty($row['resume_pdf']) && file_exists(__DIR__ . '/../' . $row['resume_pdf'])): ?>
+                                            <a href="../<?php echo htmlspecialchars($row['resume_pdf']); ?>" target="_blank" style="background:#dbeafe; color:#1d4ed8; padding:2px 7px; border-radius:6px; font-size:0.68rem; font-weight:800; text-decoration:none;"><i class="fas fa-file-pdf"></i> Resume</a>
+                                        <?php endif; ?>
+                                        <?php if (!empty($row['passbook_pdf']) && file_exists(__DIR__ . '/../' . $row['passbook_pdf'])): ?>
+                                            <a href="../<?php echo htmlspecialchars($row['passbook_pdf']); ?>" target="_blank" style="background:#f3e8ff; color:#7c3aed; padding:2px 7px; border-radius:6px; font-size:0.68rem; font-weight:800; text-decoration:none;"><i class="fas fa-file-pdf"></i> Passbook</a>
+                                        <?php endif; ?>
+                                        <?php
+                                        $rev_st = $row['docs_review_status'] ?? 'pending';
+                                        if ($rev_st === 'verified'): ?>
+                                            <span style="background:#16a34a; color:#fff; padding:2px 7px; border-radius:6px; font-size:0.66rem; font-weight:800;"><i class="fas fa-check"></i> Verified</span>
+                                        <?php elseif ($rev_st === 'rejected'): ?>
+                                            <span style="background:#dc2626; color:#fff; padding:2px 7px; border-radius:6px; font-size:0.66rem; font-weight:800;"><i class="fas fa-times"></i> Rejected</span>
+                                        <?php endif; ?>
+                                    </div>
                                 </div>
                             </div>
                         </td>
@@ -356,6 +482,12 @@ if ($distinct_depts_res) {
                                 <a href="teacher_attendance.php?teacher_id=<?php echo $row['id']; ?>" class="btn-action-icon btn-act-edit" style="background:#ecfdf5; color:#059669;" title="View & Mark Attendance">
                                     <i class="fas fa-calendar-check"></i>
                                 </a>
+                                <button class="btn-action-icon btn-act-edit" style="background:#fef3c7; color:#b45309;" onclick='openTeacherDocsModal(<?php echo json_encode($row); ?>)' title="Upload &amp; Review Teacher PDFs">
+                                    <i class="fas fa-folder-open"></i>
+                                </button>
+                                <button class="btn-action-icon btn-act-edit" style="background:#fff7ed; color:#ea580c;" onclick='openAssignTaskModal(<?php echo (int)$row["id"]; ?>, <?php echo json_encode($row["name"]); ?>)' title="Assign Task to Teacher">
+                                    <i class="fas fa-tasks"></i>
+                                </button>
                                 <button class="btn-action-icon btn-act-edit" onclick='editTeacher(<?php echo json_encode($row); ?>)' title="Edit Profile">
                                     <i class="fas fa-edit"></i>
                                 </button>
@@ -371,6 +503,61 @@ if ($distinct_depts_res) {
                 </tbody>
             </table>
         </div>
+
+        <?php
+        $assigned_tasks_res = $conn->query("
+            SELECT tn.*, t.name AS teacher_name
+            FROM teacher_notifications tn
+            LEFT JOIN teachers t ON tn.teacher_id = t.id
+            WHERE tn.assigned_by IS NOT NULL
+            ORDER BY tn.created_at DESC
+            LIMIT 12
+        ");
+        if ($assigned_tasks_res && $assigned_tasks_res->num_rows > 0):
+        ?>
+        <div style="margin-top:28px; background:#fff; border-radius:22px; padding:22px; border:1px solid #e2e8f0; box-shadow:0 4px 16px rgba(15,23,42,0.04);">
+            <h3 style="margin:0 0 14px; font-size:1.1rem; font-weight:800; color:#1e293b; display:flex; align-items:center; gap:8px;">
+                <i class="fas fa-clipboard-list" style="color:#d97706;"></i> Recent Assigned Tasks &amp; Teacher Completion Notes
+            </h3>
+            <div class="portal-table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Teacher</th>
+                            <th>Task Title &amp; Details</th>
+                            <th>Status</th>
+                            <th>Teacher Completion Note</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php while ($atk = $assigned_tasks_res->fetch_assoc()): ?>
+                        <tr>
+                            <td style="font-weight:700; color:#1e293b;"><?php echo htmlspecialchars($atk['teacher_name'] ?? 'Teacher #' . $atk['teacher_id']); ?></td>
+                            <td>
+                                <div style="font-weight:700; color:#0f172a;"><?php echo htmlspecialchars($atk['title']); ?></div>
+                                <div style="font-size:0.82rem; color:#64748b;"><?php echo htmlspecialchars($atk['message']); ?></div>
+                                <small style="color:#94a3b8;"><?php echo date('d M Y, h:i A', strtotime($atk['created_at'])); ?></small>
+                            </td>
+                            <td>
+                                <?php if ((int)$atk['is_read'] === 1): ?>
+                                    <span class="status-badge status-active"><i class="fas fa-check"></i> Completed</span>
+                                    <?php if (!empty($atk['completed_at'])): ?>
+                                        <div style="font-size:0.72rem; color:#64748b; margin-top:4px;"><?php echo date('d M, h:i A', strtotime($atk['completed_at'])); ?></div>
+                                    <?php endif; ?>
+                                <?php else: ?>
+                                    <span class="status-badge" style="background:#fef3c7; color:#b45309;"><i class="fas fa-clock"></i> Pending</span>
+                                <?php endif; ?>
+                            </td>
+                            <td style="font-size:0.85rem; color:#334155;">
+                                <?php echo !empty($atk['teacher_reply']) ? htmlspecialchars($atk['teacher_reply']) : '<span style="color:#94a3b8;">—</span>'; ?>
+                            </td>
+                        </tr>
+                        <?php endwhile; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <?php endif; ?>
 
         <!-- Add/Edit Modal -->
         <div class="modal" id="teacherModal">
@@ -607,6 +794,143 @@ if ($distinct_depts_res) {
                 document.getElementById('photoPreviewIcon').style.display = 'flex';
             }
         }
+
+        function openTeacherDocsModal(data) {
+            document.getElementById('doc_teacher_id').value = data.id;
+            document.getElementById('docModalTeacherName').textContent = data.name || 'Teacher';
+            document.getElementById('docs_review_status').value = data.docs_review_status || 'pending';
+            document.getElementById('docs_review_remark').value = data.docs_review_remark || '';
+
+            const setLink = (elId, path) => {
+                const el = document.getElementById(elId);
+                if (path) {
+                    el.innerHTML = `<a href="../${path}" target="_blank" style="color:#16a34a;font-weight:800;text-decoration:none;"><i class="fas fa-eye"></i> View Uploaded PDF</a>`;
+                } else {
+                    el.innerHTML = `<span style="color:#d97706;font-weight:700;">Not uploaded yet</span>`;
+                }
+            };
+            setLink('curEduLink', data.educational_details_pdf);
+            setLink('curResumeLink', data.resume_pdf);
+            setLink('curPassbookLink', data.passbook_pdf);
+
+            document.getElementById('teacherDocsModal').style.display = 'flex';
+        }
+        function hideTeacherDocsModal() {
+            document.getElementById('teacherDocsModal').style.display = 'none';
+        }
+
+        function openAssignTaskModal(teacherId, teacherName) {
+            document.getElementById('task_teacher_id').value = teacherId;
+            document.getElementById('taskModalTargetName').textContent = teacherName || 'All Active Teachers';
+            document.getElementById('assignTaskModal').style.display = 'flex';
+        }
+        function hideAssignTaskModal() {
+            document.getElementById('assignTaskModal').style.display = 'none';
+        }
     </script>
+
+    <!-- Assign Task to Teacher Modal -->
+    <div class="modal" id="assignTaskModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.7); backdrop-filter:blur(6px); z-index:99999; align-items:center; justify-content:center; padding:16px;">
+        <div class="modal-content" style="background:#fff; border-radius:24px; padding:28px; width:100%; max-width:520px; max-height:90vh; overflow-y:auto; box-shadow:0 25px 60px rgba(0,0,0,0.3);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
+                <h2 style="margin:0; font-size:1.25rem; color:#0f172a;"><i class="fas fa-tasks" style="color:#d97706;"></i> Assign Task: <span id="taskModalTargetName"></span></h2>
+                <button type="button" onclick="hideAssignTaskModal()" style="background:#f1f5f9; border:none; width:32px; height:32px; border-radius:50%; cursor:pointer; color:#64748b;"><i class="fas fa-times"></i></button>
+            </div>
+            <form method="POST">
+                <input type="hidden" name="task_teacher_id" id="task_teacher_id" value="0">
+
+                <div class="portal-input-group" style="margin-bottom:14px;">
+                    <label>Task Title <span style="color:#dc2626;">*</span></label>
+                    <input type="text" name="task_title" required placeholder="e.g. Upload Class 5 Weekly Progress / Submit Monthly Test Marks">
+                </div>
+
+                <div class="portal-input-group" style="margin-bottom:14px;">
+                    <label>Task Instructions / Message <span style="color:#dc2626;">*</span></label>
+                    <textarea name="task_message" rows="3" required placeholder="Write clear instructions for the teacher..." style="width:100%; padding:12px 14px; border:1.5px solid #e2e8f0; border-radius:12px; font-family:inherit; font-size:0.9rem;"></textarea>
+                </div>
+
+                <div class="portal-input-group" style="margin-bottom:14px;">
+                    <label>Quick Action Link (Optional)</label>
+                    <select name="task_target_url">
+                        <option value="">No specific link (General Task)</option>
+                        <option value="weekly_progress">Weekly Student Progress</option>
+                        <option value="results.php">Test Results</option>
+                        <option value="attendance.php">Mark Attendance</option>
+                        <option value="documents">Faculty Documents (PDF)</option>
+                    </select>
+                </div>
+
+                <label style="display:flex; align-items:center; gap:8px; font-size:0.88rem; font-weight:700; color:#b45309; margin-bottom:18px; cursor:pointer;">
+                    <input type="checkbox" name="task_highlighted" value="1" checked> Highlight this task card on Teacher Dashboard
+                </label>
+
+                <div style="display:flex; gap:10px;">
+                    <button type="submit" name="assign_teacher_task" class="btn-portal" style="flex:1; justify-content:center; background:linear-gradient(135deg, #d97706 0%, #f59e0b 100%);">
+                        <i class="fas fa-paper-plane"></i> Assign Task
+                    </button>
+                    <button type="button" onclick="hideAssignTaskModal()" class="btn-glass">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Admin Teacher Documents Upload & Review Modal -->
+    <div class="modal" id="teacherDocsModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.7); backdrop-filter:blur(6px); z-index:99999; align-items:center; justify-content:center; padding:16px;">
+        <div class="modal-content" style="background:#fff; border-radius:24px; padding:28px; width:100%; max-width:560px; max-height:90vh; overflow-y:auto; box-shadow:0 25px 60px rgba(0,0,0,0.3);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;">
+                <h2 style="margin:0; font-size:1.25rem; color:#0f172a;"><i class="fas fa-folder-open" style="color:#2563eb;"></i> Documents &amp; Review: <span id="docModalTeacherName"></span></h2>
+                <button type="button" onclick="hideTeacherDocsModal()" style="background:#f1f5f9; border:none; width:32px; height:32px; border-radius:50%; cursor:pointer; color:#64748b;"><i class="fas fa-times"></i></button>
+            </div>
+            <form method="POST" enctype="multipart/form-data">
+                <input type="hidden" name="doc_teacher_id" id="doc_teacher_id">
+
+                <div class="portal-input-group" style="background:#f8fafc; padding:12px 14px; border-radius:14px; border:1px solid #e2e8f0; margin-bottom:12px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                        <label style="margin:0;">1. Combined Edu + Aadhaar PDF</label>
+                        <span id="curEduLink" style="font-size:0.8rem;"></span>
+                    </div>
+                    <input type="file" name="admin_edu_pdf" accept=".pdf,application/pdf" style="font-size:0.82rem;">
+                </div>
+
+                <div class="portal-input-group" style="background:#f8fafc; padding:12px 14px; border-radius:14px; border:1px solid #e2e8f0; margin-bottom:12px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                        <label style="margin:0;">2. Resume / CV PDF</label>
+                        <span id="curResumeLink" style="font-size:0.8rem;"></span>
+                    </div>
+                    <input type="file" name="admin_resume_pdf" accept=".pdf,application/pdf" style="font-size:0.82rem;">
+                </div>
+
+                <div class="portal-input-group" style="background:#f8fafc; padding:12px 14px; border-radius:14px; border:1px solid #e2e8f0; margin-bottom:16px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                        <label style="margin:0;">3. Bank Passbook PDF</label>
+                        <span id="curPassbookLink" style="font-size:0.8rem;"></span>
+                    </div>
+                    <input type="file" name="admin_passbook_pdf" accept=".pdf,application/pdf" style="font-size:0.82rem;">
+                </div>
+
+                <div style="border-top:1px solid #e2e8f0; padding-top:14px; margin-bottom:16px;">
+                    <div class="portal-input-group" style="margin-bottom:12px;">
+                        <label>Admin Document Review Status</label>
+                        <select name="docs_review_status" id="docs_review_status">
+                            <option value="pending">Pending Review</option>
+                            <option value="verified">Verified / Approved</option>
+                            <option value="rejected">Rejected (Re-upload Required)</option>
+                        </select>
+                    </div>
+                    <div class="portal-input-group" style="margin-bottom:0;">
+                        <label>Review Remark / Feedback <small style="color:#64748b;">(visible to teacher)</small></label>
+                        <input type="text" name="docs_review_remark" id="docs_review_remark" placeholder="e.g. All documents verified or Aadhaar scan unclear">
+                    </div>
+                </div>
+
+                <div style="display:flex; gap:10px;">
+                    <button type="submit" name="save_teacher_docs" class="btn-portal" style="flex:1; justify-content:center;">
+                        <i class="fas fa-check-circle"></i> Save Documents &amp; Review
+                    </button>
+                    <button type="button" onclick="hideTeacherDocsModal()" class="btn-glass">Close</button>
+                </div>
+            </form>
+        </div>
+    </div>
 </body>
 </html>

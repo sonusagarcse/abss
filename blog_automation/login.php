@@ -6,7 +6,7 @@ require_once __DIR__ . '/../config/db.php';
 $conn = getDB();
 
 if (isset($_SESSION['blog_auto_user_id']) && (int)$_SESSION['blog_auto_user_id'] > 0) {
-    header("Location: index");
+    header("Location: ./");
     exit();
 }
 
@@ -41,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $u_stmt->close();
 
             log_activity('blog_automation_login', "Blog Automation login by " . $user['username']);
-            header("Location: index");
+            header("Location: ./");
             exit();
         } else {
             $error = "Invalid username or password.";
