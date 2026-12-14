@@ -1,6 +1,7 @@
 <?php
 // blog_automation/index.php - Dedicated Blog & SEO Manager for Blog Automation Panel
 require_once 'includes/auth.php';
+require_once __DIR__ . '/../includes/blog_helper.php';
 
 $msg = '';
 $err = '';
@@ -104,65 +105,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_blog'])) {
         $err = "Security token mismatch. Please refresh and try again.";
     } else {
         $id = (int)($_POST['id'] ?? 0);
-        $title = '';
-        if (!empty($_POST['title_b64'])) {
-            $decTitle = base64_decode((string)$_POST['title_b64'], true);
-            if ($decTitle !== false) $title = trim($decTitle);
-        }
-        if ($title === '' && !empty($_POST['title'])) {
-            $title = trim((string)$_POST['title']);
-        }
-        $raw_slug = trim($_POST['slug'] ?? '');
-        $category = trim($_POST['category'] ?? 'Exam Tips');
-        $excerpt = '';
-        if (!empty($_POST['excerpt_b64'])) {
-            $decodedExcerpt = base64_decode((string)$_POST['excerpt_b64'], true);
-            if ($decodedExcerpt !== false) {
-                $excerpt = trim($decodedExcerpt);
-            }
-        }
-        if ($excerpt === '' && !empty($_POST['excerpt'])) {
-            $excerpt = trim((string)$_POST['excerpt']);
-        }
-        $content = '';
-        if (!empty($_POST['content_b64'])) {
-            $decodedContent = base64_decode((string)$_POST['content_b64'], true);
-            if ($decodedContent !== false) {
-                $content = trim($decodedContent);
-            }
-        }
-        if ($content === '' && !empty($_POST['content'])) {
-            $content = trim((string)$_POST['content']);
-        }
-        $image_alt = trim($_POST['image_alt'] ?? '');
-        $author_name = trim($_POST['author_name'] ?? 'ABSS Editorial Team');
-        $meta_title = '';
-        if (!empty($_POST['meta_title_b64'])) {
-            $decMetaTitle = base64_decode((string)$_POST['meta_title_b64'], true);
-            if ($decMetaTitle !== false) $meta_title = trim($decMetaTitle);
-        }
-        if ($meta_title === '' && !empty($_POST['meta_title'])) {
-            $meta_title = trim((string)$_POST['meta_title']);
-        }
-        $meta_description = '';
-        if (!empty($_POST['meta_description_b64'])) {
-            $decodedMetaDesc = base64_decode((string)$_POST['meta_description_b64'], true);
-            if ($decodedMetaDesc !== false) {
-                $meta_description = trim($decodedMetaDesc);
-            }
-        }
-        if ($meta_description === '' && !empty($_POST['meta_description'])) {
-            $meta_description = trim((string)$_POST['meta_description']);
-        }
-        $meta_keywords = '';
-        if (!empty($_POST['meta_keywords_b64'])) {
-            $decMetaKw = base64_decode((string)$_POST['meta_keywords_b64'], true);
-            if ($decMetaKw !== false) $meta_keywords = trim($decMetaKw);
-        }
-        if ($meta_keywords === '' && !empty($_POST['meta_keywords'])) {
-            $meta_keywords = trim((string)$_POST['meta_keywords']);
-        }
-        $status = ($_POST['status'] ?? 'published') === 'draft' ? 'draft' : 'published';
+        $blog_data = extract_blog_form_payload($_POST);
+        $title = $blog_data['title'];
+        $raw_slug = $blog_data['slug'];
+        $category = $blog_data['category'];
+        $excerpt = $blog_data['excerpt'];
+        $content = $blog_data['content'];
+        $image_alt = $blog_data['image_alt'];
+        $author_name = $blog_data['author_name'];
+        $meta_title = $blog_data['meta_title'];
+        $meta_description = $blog_data['meta_description'];
+        $meta_keywords = $blog_data['meta_keywords'];
+        $status = $blog_data['status'];
 
         if (empty($title) || empty(strip_tags($content))) {
             $err = "Article Title and Content are required.";
@@ -614,10 +568,12 @@ $blog_ad_title = $site_settings['blog_ad_title'] ?? 'Admissions Open 2026-27';
 
         <?php else: ?>
             <!-- CREATE / EDIT BLOG FORM -->
-            <form method="POST" enctype="multipart/form-data" id="blogForm">
+            <form method="POST" action="./" enctype="multipart/form-data" id="blogForm">
                 <input type="hidden" name="csrf_token" value="<?php echo generate_csrf_token(); ?>">
                 <input type="hidden" name="id" value="<?php echo (int)($edit_post['id'] ?? 0); ?>">
                 <input type="hidden" name="existing_image" value="<?php echo htmlspecialchars($edit_post['featured_image'] ?? ''); ?>">
+                <input type="hidden" name="payload_enc" id="blogPayloadEnc" value="">
+                <input type="hidden" name="save_blog" value="1">
 
                 <div class="editor-grid">
                     <div class="blog-card">
@@ -671,8 +627,8 @@ $blog_ad_title = $site_settings['blog_ad_title'] ?? 'Admissions Open 2026-27';
                             <div class="google-preview">
                                 <div style="font-size:0.7rem; font-weight:800; text-transform:uppercase; color:#64748b; margin-bottom:6px;">Live Google Search Snippet Preview</div>
                                 <div class="gp-url"><?php echo htmlspecialchars($base_app_url); ?>/blog/<span id="gpSlug"><?php echo htmlspecialchars($edit_post['slug'] ?? 'article-slug'); ?></span></div>
-                                <div class="gp-title" id="gpTitle"><?php echo htmlspecialchars($edit_post['meta_title'] ?: ($edit_post['title'] ?? 'Your SEO Article Title Appears Here')); ?></div>
-                                <div class="gp-desc" id="gpDesc"><?php echo htmlspecialchars($edit_post['meta_description'] ?: ($edit_post['excerpt'] ?? 'Your compelling meta description will appear here on Google search results.')); ?></div>
+                                <div class="gp-title" id="gpTitle"><?php echo htmlspecialchars(!empty($edit_post['meta_title']) ? $edit_post['meta_title'] : ($edit_post['title'] ?? 'Your SEO Article Title Appears Here')); ?></div>
+                                <div class="gp-desc" id="gpDesc"><?php echo htmlspecialchars(!empty($edit_post['meta_description']) ? $edit_post['meta_description'] : ($edit_post['excerpt'] ?? 'Your compelling meta description will appear here on Google search results.')); ?></div>
                             </div>
                         </div>
                     </div>
@@ -739,41 +695,7 @@ $blog_ad_title = $site_settings['blog_ad_title'] ?? 'Admissions Open 2026-27';
             theme: 'snow',
             modules: { toolbar: [[{ 'header': [2, 3, false] }], ['bold', 'italic', 'underline', 'strike'], [{ 'list': 'ordered'}, { 'list': 'bullet' }], ['blockquote', 'link'], ['clean']] }
         });
-        function encodeB64(str) {
-            var bytes = new TextEncoder().encode(str || '');
-            var bin = '';
-            bytes.forEach(function(b) { bin += String.fromCharCode(b); });
-            return btoa(bin);
-        }
-        document.getElementById('blogForm').addEventListener('submit', function() {
-            document.getElementById('blogContentB64').value = encodeB64(quill.root.innerHTML || '');
-            document.getElementById('blogContent').value = '';
-            var tEl = document.getElementById('blogTitle');
-            if (tEl) {
-                document.getElementById('blogTitleB64').value = encodeB64(tEl.value);
-                tEl.value = '';
-            }
-            var exEl = document.getElementById('blogExcerpt');
-            if (exEl) {
-                document.getElementById('blogExcerptB64').value = encodeB64(exEl.value);
-                exEl.value = '';
-            }
-            var mtEl = document.getElementById('metaTitle');
-            if (mtEl) {
-                document.getElementById('metaTitleB64').value = encodeB64(mtEl.value);
-                mtEl.value = '';
-            }
-            var mdEl = document.getElementById('metaDesc');
-            if (mdEl) {
-                document.getElementById('metaDescB64').value = encodeB64(mdEl.value);
-                mdEl.value = '';
-            }
-            var mkEl = document.getElementById('metaKeywords');
-            if (mkEl) {
-                document.getElementById('metaKeywordsB64').value = encodeB64(mkEl.value);
-                mkEl.value = '';
-            }
-        });
+        <?php render_blog_form_encoder_script(); ?>
         var titleInput = document.getElementById('blogTitle'), slugInput = document.getElementById('blogSlug'), metaTitleInput = document.getElementById('metaTitle'), metaDescInput = document.getElementById('metaDesc');
         var slugEdited = slugInput.value.trim().length > 0;
         slugInput.addEventListener('input', function() { slugEdited = this.value.trim().length > 0; updatePreview(); });
