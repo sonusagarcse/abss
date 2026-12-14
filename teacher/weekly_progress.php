@@ -42,6 +42,41 @@ $student_lists = get_students_for_weekly_progress($conn);
 $eligible_students = $student_lists['eligible'];
 $cooldown_students = $student_lists['cooldown'];
 
+// Fetch latest previous weekly report per eligible student for 1-line subject reference
+$prev_reports_map = [];
+$eligible_ids = array_values(array_filter(array_map(static fn ($s) => (int) ($s['id'] ?? 0), $eligible_students)));
+if (!empty($eligible_ids)) {
+    $ids_csv = implode(',', $eligible_ids);
+    $prev_sql = "
+        SELECT wp.student_id, wp.entry_date, wp.subject_progress_json
+        FROM weekly_progress wp
+        INNER JOIN (
+            SELECT student_id, MAX(id) AS max_id
+            FROM weekly_progress
+            WHERE student_id IN ($ids_csv)
+            GROUP BY student_id
+        ) latest ON wp.id = latest.max_id
+    ";
+    $prev_res = $conn->query($prev_sql);
+    if ($prev_res) {
+        while ($pr = $prev_res->fetch_assoc()) {
+            $subjects_map = [];
+            $decoded = json_decode($pr['subject_progress_json'] ?? '[]', true);
+            if (is_array($decoded)) {
+                foreach ($decoded as $item) {
+                    if (!empty($item['subject'])) {
+                        $subjects_map[strtolower(trim((string) $item['subject']))] = trim((string) ($item['progress'] ?? ''));
+                    }
+                }
+            }
+            $prev_reports_map[(int) $pr['student_id']] = [
+                'entry_date' => !empty($pr['entry_date']) ? date('d M Y', strtotime($pr['entry_date'])) : '',
+                'subjects' => $subjects_map,
+            ];
+        }
+    }
+}
+
 // Unread reminders for this teacher
 $rem_stmt = $conn->prepare("SELECT * FROM teacher_notifications WHERE teacher_id = ? AND is_read = 0 ORDER BY created_at DESC");
 $rem_stmt->bind_param("i", $teacher_id);
@@ -210,6 +245,7 @@ $recent_entries = $recent_res ? $recent_res->fetch_all(MYSQLI_ASSOC) : [];
     <style>@media (max-width: 992px) { .wp-teacher-grid { grid-template-columns: 1fr !important; } }</style>
     <script>
         const SYLLABUS_MAP = <?= json_encode($syllabus_map) ?>;
+        const PREV_REPORTS_MAP = <?= json_encode($prev_reports_map) ?>;
         function loadStudentSubjects() {
             var sel = document.getElementById('studentSelect');
             var opt = sel.options[sel.selectedIndex];
@@ -225,14 +261,26 @@ $recent_entries = $recent_res ? $recent_res->fetch_all(MYSQLI_ASSOC) : [];
             var groupKey = opt.getAttribute('data-group') || 'Group A';
             var groupData = SYLLABUS_MAP[groupKey] || Object.values(SYLLABUS_MAP)[0] || { title: groupKey, subjects: ['Mathematics', 'Mental Ability', 'Language'] };
             var subjects = (groupData.subjects && groupData.subjects.length) ? groupData.subjects : ['Mathematics', 'Mental Ability', 'Language'];
+            var prevReport = PREV_REPORTS_MAP[String(opt.value)] || null;
 
             banner.style.display = 'block';
             bannerTxt.textContent = 'Syllabus Group: ' + groupKey + ' (' + subjects.length + ' Subjects Loaded)';
 
             var html = '';
             subjects.forEach(function(sub) {
+                var subKey = String(sub).toLowerCase().trim();
+                var prevText = (prevReport && prevReport.subjects && prevReport.subjects[subKey]) ? prevReport.subjects[subKey] : '';
+                var prevHtml = '';
+                if (prevText) {
+                    var dateBadge = prevReport.entry_date ? ' (' + escapeHtml(prevReport.entry_date) + ')' : '';
+                    prevHtml = '<div title="' + escapeHtml(prevText) + '" style="display:flex; align-items:center; gap:6px; font-size:0.78rem; color:#475569; background:#f8fafc; border-left:3px solid #7c3aed; padding:5px 9px; border-radius:6px; margin-bottom:7px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">'
+                        + '<strong style="color:#5b21b6; flex-shrink:0;">Prev' + dateBadge + ':</strong>'
+                        + '<span style="overflow:hidden; text-overflow:ellipsis;">' + escapeHtml(prevText) + '</span>'
+                        + '</div>';
+                }
                 html += '<div class="sub-progress-box">'
                     + '<label><i class="fas fa-book" style="color:var(--teacher-purple);"></i> ' + escapeHtml(sub) + '</label>'
+                    + prevHtml
                     + '<textarea name="subject_progress[' + escapeHtml(sub) + ']" rows="2" placeholder="Write weekly progress for ' + escapeHtml(sub) + '..." required></textarea>'
                     + '</div>';
             });

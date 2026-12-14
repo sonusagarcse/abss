@@ -122,7 +122,27 @@ $claims_res = $conn->query("SELECT COUNT(id) as cnt FROM teacher_expenses WHERE 
 $pending_claims = $claims_res ? $claims_res->fetch_assoc()['cnt'] : 0;
 
 // Task & Reminder metrics
+ensure_weekly_progress_feedback_columns($conn);
 $wp_eligible_count = count(get_students_for_weekly_progress($conn)['eligible']);
+
+$recent_parent_feedbacks = [];
+$fb_res = $conn->query("
+    SELECT wp.id, wp.entry_date, wp.parent_feedback, wp.parent_feedback_at, wp.parent_note, wp.parent_task_completed_at,
+           s.name AS student_name, s.reg_no, s.academic_group,
+           COALESCE(p.parent_name, 'Parent') AS parent_name
+    FROM weekly_progress wp
+    JOIN students s ON wp.student_id = s.id
+    LEFT JOIN parents p ON s.parent_id = p.id
+    WHERE (wp.parent_feedback IS NOT NULL AND TRIM(wp.parent_feedback) != '')
+       OR (wp.parent_note IS NOT NULL AND TRIM(wp.parent_note) != '')
+    ORDER BY COALESCE(wp.parent_feedback_at, wp.parent_task_completed_at, wp.entry_date) DESC, wp.id DESC
+    LIMIT 8
+");
+if ($fb_res) {
+    while ($fbr = $fb_res->fetch_assoc()) {
+        $recent_parent_feedbacks[] = $fbr;
+    }
+}
 
 $recent_results_count = 0;
 $res_recent = $conn->query("SELECT COUNT(id) as cnt FROM results WHERE exam_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)");
@@ -597,6 +617,53 @@ $notices = $conn->query("SELECT * FROM notices ORDER BY created_at DESC LIMIT 5"
                     <div style="text-align: center; padding: 25px; color: #94a3b8; font-weight: 600;">No announcements posted yet.</div>
                 <?php endif; ?>
             </div>
+        </div>
+
+        <!-- Recent Parent Feedback on Weekly Reports -->
+        <div class="card-panel" style="margin-top: 24px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 18px;">
+                <h2 style="font-size: 1.2rem; font-weight: 800; color: var(--teacher-dark); margin: 0; display: flex; align-items: center; gap: 8px;">
+                    <i class="fas fa-comments" style="color: #2563eb;"></i> Recent Parent Feedback on Weekly Reports
+                </h2>
+                <a href="weekly_progress" style="font-size: 0.84rem; font-weight: 700; color: var(--teacher-purple); text-decoration: none;">
+                    Open Weekly Progress <i class="fas fa-arrow-right"></i>
+                </a>
+            </div>
+            <?php if (empty($recent_parent_feedbacks)): ?>
+                <div style="text-align: center; padding: 24px; color: #94a3b8; font-weight: 600;">
+                    No parent feedback submitted yet on weekly reports.
+                </div>
+            <?php else: ?>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px;">
+                    <?php foreach ($recent_parent_feedbacks as $fb):
+                        $fbText = trim((string) ($fb['parent_feedback'] ?? '')) !== ''
+                            ? $fb['parent_feedback']
+                            : ($fb['parent_note'] ?? '');
+                        $fbTime = $fb['parent_feedback_at'] ?: ($fb['parent_task_completed_at'] ?: $fb['entry_date']);
+                    ?>
+                        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #2563eb; border-radius: 14px; padding: 14px 16px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px;">
+                                <strong style="color: #0f172a; font-size: 0.94rem;">
+                                    <?= htmlspecialchars($fb['student_name']) ?>
+                                    <span style="font-size: 0.72rem; font-weight: 700; background: #ede9fe; color: #5b21b6; padding: 2px 8px; border-radius: 50px; margin-left: 4px;">
+                                        <?= htmlspecialchars($fb['academic_group'] ?: 'Group A') ?>
+                                    </span>
+                                </strong>
+                                <span style="font-size: 0.74rem; color: #64748b; font-weight: 600;">
+                                    <?= date('d M Y', strtotime($fbTime)) ?>
+                                </span>
+                            </div>
+                            <div style="font-size: 0.86rem; color: #334155; line-height: 1.5; margin-bottom: 6px;">
+                                "<?= nl2br(htmlspecialchars($fbText)) ?>"
+                            </div>
+                            <div style="font-size: 0.76rem; color: #64748b; font-weight: 600;">
+                                <i class="fas fa-user-friends" style="color: #2563eb;"></i>
+                                <?= htmlspecialchars($fb['parent_name']) ?> &bull; Report: <?= date('d M Y', strtotime($fb['entry_date'])) ?>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
         </div>
     </main>
 

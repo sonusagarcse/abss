@@ -195,3 +195,25 @@ if (!function_exists('send_teacher_progress_reminder')) {
         return ['success' => true, 'teacher_name' => $teacher['name'], 'push_tokens' => $push_sent];
     }
 }
+
+if (!function_exists('ensure_weekly_progress_feedback_columns')) {
+    function ensure_weekly_progress_feedback_columns($conn) {
+        static $checked = false;
+        if ($checked) {
+            return;
+        }
+        $checked = true;
+        try {
+            $col1 = $conn->query("SHOW COLUMNS FROM weekly_progress LIKE 'parent_feedback'");
+            if ($col1 && $col1->num_rows === 0) {
+                $conn->query("ALTER TABLE weekly_progress ADD COLUMN parent_feedback TEXT NULL AFTER parent_note");
+            }
+            $col2 = $conn->query("SHOW COLUMNS FROM weekly_progress LIKE 'parent_feedback_at'");
+            if ($col2 && $col2->num_rows === 0) {
+                $conn->query("ALTER TABLE weekly_progress ADD COLUMN parent_feedback_at DATETIME NULL AFTER parent_feedback");
+            }
+        } catch (Throwable $e) {
+            // Safe fallback if ALTER is not permitted on restricted DB user
+        }
+    }
+}

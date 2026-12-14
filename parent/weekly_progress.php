@@ -1,10 +1,52 @@
 <?php
 // parent/weekly_progress.php - Parent View of Weekly Subject Progress & Parent Tasks to Complete
 require_once 'includes/auth.php';
+require_once __DIR__ . '/../includes/weekly_progress_helper.php';
+ensure_weekly_progress_feedback_columns($conn);
 
 $pid = (int)$_SESSION['parent_id'];
 $msg = '';
 $err = '';
+
+// Handle Parent Opinion / Feedback on any Weekly Report
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_parent_feedback'])) {
+    if (!isset($_POST['csrf_token']) || !validate_csrf_token($_POST['csrf_token'])) {
+        $err = "Security token mismatch. Please refresh and try again.";
+    } else {
+        $wp_id = (int)($_POST['wp_id'] ?? 0);
+        $feedback = trim($_POST['parent_feedback'] ?? '');
+
+        if ($feedback === '') {
+            $err = "Please write your opinion/feedback before submitting.";
+        } else {
+            $chk = $conn->prepare("
+                SELECT wp.id
+                FROM weekly_progress wp
+                JOIN students s ON wp.student_id = s.id
+                WHERE wp.id = ? AND s.parent_id = ?
+                LIMIT 1
+            ");
+            $chk->bind_param("ii", $wp_id, $pid);
+            $chk->execute();
+            $found = $chk->get_result()->fetch_assoc();
+            $chk->close();
+
+            if ($found) {
+                $upd = $conn->prepare("UPDATE weekly_progress SET parent_feedback = ?, parent_feedback_at = NOW() WHERE id = ?");
+                $upd->bind_param("si", $feedback, $wp_id);
+                if ($upd->execute()) {
+                    $msg = "Thank you! Your opinion on the weekly report has been shared with the teacher.";
+                    log_activity('parent_weekly_feedback', "Parent #$pid submitted feedback on weekly report #$wp_id");
+                } else {
+                    $err = "Could not save your feedback. Please try again.";
+                }
+                $upd->close();
+            } else {
+                $err = "Weekly report not found or unauthorized.";
+            }
+        }
+    }
+}
 
 // Handle Mark Parent Task as Completed
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['complete_parent_task'])) {
@@ -229,6 +271,35 @@ if (!empty($child_ids)) {
                         <?php endif; ?>
                     </div>
                 <?php endif; ?>
+
+                <!-- Parent Opinion / Feedback on this Weekly Report -->
+                <div style="margin-top:14px; padding:14px 16px; border-radius:14px; background:#f8fafc; border:1px solid #e2e8f0;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+                        <span style="font-size:0.84rem; font-weight:800; color:#334155;">
+                            <i class="fas fa-comment-dots" style="color:#2563eb;"></i> Your Opinion / Feedback on This Report
+                        </span>
+                        <?php if (!empty($en['parent_feedback_at'])): ?>
+                            <span style="font-size:0.74rem; color:#64748b; font-weight:600;">
+                                Submitted <?php echo date('d M Y, h:i A', strtotime($en['parent_feedback_at'])); ?>
+                            </span>
+                        <?php endif; ?>
+                    </div>
+
+                    <?php if (!empty($en['parent_feedback'])): ?>
+                        <div style="background:#eff6ff; border-left:3px solid #2563eb; padding:9px 12px; border-radius:8px; font-size:0.86rem; color:#1e3a8a; margin-bottom:10px;">
+                            <?php echo nl2br(htmlspecialchars($en['parent_feedback'])); ?>
+                        </div>
+                    <?php endif; ?>
+
+                    <form method="POST" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                        <input type="hidden" name="csrf_token" value="<?php echo generate_csrf_token(); ?>">
+                        <input type="hidden" name="wp_id" value="<?php echo (int)$en['id']; ?>">
+                        <input type="text" name="parent_feedback" value="<?php echo htmlspecialchars($en['parent_feedback'] ?? ''); ?>" placeholder="Share your opinion, observation, or question for the teacher..." required style="flex:1; min-width:220px; padding:9px 12px; border:1px solid #cbd5e1; border-radius:10px; font-size:0.84rem; font-family:inherit;">
+                        <button type="submit" name="submit_parent_feedback" style="background:linear-gradient(135deg,#2563eb,#1d4ed8); color:#fff; border:none; padding:9px 16px; border-radius:10px; font-weight:800; font-size:0.82rem; cursor:pointer; white-space:nowrap;">
+                            <i class="fas fa-paper-plane"></i> <?php echo !empty($en['parent_feedback']) ? 'Update Opinion' : 'Send Opinion'; ?>
+                        </button>
+                    </form>
+                </div>
             </div>
             <?php endforeach; ?>
         <?php endif; ?>
