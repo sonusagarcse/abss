@@ -449,12 +449,12 @@ $is_portal_active = in_array($current_page, ['admissions', 'schools', 'achievers
             </div>
             <ul class="submenu-list">
                 <li>
-                    <a href="<?php echo $admin_url; ?>blogs" class="sub-link <?php echo ($current_page == 'blogs' && !isset($_GET['compose']) && !isset($_GET['action'])) ? 'active' : ''; ?>">
+                    <a href="<?php echo $admin_url; ?>blogs" class="sub-link <?php echo ($current_page == 'blogs' && !isset($_GET['write']) && !isset($_GET['compose']) && !isset($_GET['action'])) ? 'active' : ''; ?>">
                         <i class="fas fa-list-ul"></i> All Blogs
                     </a>
                 </li>
                 <li>
-                    <a href="<?php echo $admin_url; ?>blogs?compose=1" class="sub-link <?php echo ($current_page == 'blogs' && (isset($_GET['compose']) || (isset($_GET['action']) && $_GET['action'] === 'new'))) ? 'active' : ''; ?>">
+                    <a href="<?php echo $admin_url; ?>blogs?write=1" class="sub-link <?php echo ($current_page == 'blogs' && (isset($_GET['write']) || isset($_GET['compose']) || (isset($_GET['action']) && $_GET['action'] === 'new'))) ? 'active' : ''; ?>">
                         <i class="fas fa-plus-circle" style="color: #16a34a;"></i> New Blog
                     </a>
                 </li>

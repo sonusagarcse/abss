@@ -108,7 +108,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_blog'])) {
         $title = trim($_POST['title'] ?? '');
         $raw_slug = trim($_POST['slug'] ?? '');
         $category = trim($_POST['category'] ?? 'Exam Tips');
-        $excerpt = trim($_POST['excerpt'] ?? '');
+        $excerpt = '';
+        if (!empty($_POST['excerpt_b64'])) {
+            $decodedExcerpt = base64_decode((string)$_POST['excerpt_b64'], true);
+            if ($decodedExcerpt !== false) {
+                $excerpt = trim($decodedExcerpt);
+            }
+        }
+        if ($excerpt === '' && !empty($_POST['excerpt'])) {
+            $excerpt = trim((string)$_POST['excerpt']);
+        }
         $content = '';
         if (!empty($_POST['content_b64'])) {
             $decodedContent = base64_decode((string)$_POST['content_b64'], true);
@@ -122,7 +131,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_blog'])) {
         $image_alt = trim($_POST['image_alt'] ?? '');
         $author_name = trim($_POST['author_name'] ?? 'ABSS Editorial Team');
         $meta_title = trim($_POST['meta_title'] ?? '');
-        $meta_description = trim($_POST['meta_description'] ?? '');
+        $meta_description = '';
+        if (!empty($_POST['meta_description_b64'])) {
+            $decodedMetaDesc = base64_decode((string)$_POST['meta_description_b64'], true);
+            if ($decodedMetaDesc !== false) {
+                $meta_description = trim($decodedMetaDesc);
+            }
+        }
+        if ($meta_description === '' && !empty($_POST['meta_description'])) {
+            $meta_description = trim((string)$_POST['meta_description']);
+        }
         $meta_keywords = trim($_POST['meta_keywords'] ?? '');
         $status = ($_POST['status'] ?? 'published') === 'draft' ? 'draft' : 'published';
 
@@ -242,7 +260,7 @@ if (isset($_GET['msg'])) {
 }
 
 // Determine Mode: List vs Editor
-$is_editor = (isset($_GET['compose']) && $_GET['compose'] === '1') || (isset($_GET['action']) && $_GET['action'] === 'new');
+$is_editor = (isset($_GET['write']) && $_GET['write'] === '1') || (isset($_GET['compose']) && $_GET['compose'] === '1') || (isset($_GET['action']) && $_GET['action'] === 'new');
 $edit_post = null;
 if (isset($_GET['edit'])) {
     $eid = (int)$_GET['edit'];
@@ -387,7 +405,7 @@ $blog_ad_title = $site_settings['blog_ad_title'] ?? 'Admissions Open 2026-27';
                     <a href="<?php echo $base_app_url; ?>/blog" target="_blank" class="btn-glass" style="text-decoration:none; display:inline-flex; align-items:center; gap:8px;">
                         <i class="fas fa-external-link-alt"></i> View Public Blog
                     </a>
-                    <a href="blogs?compose=1" class="btn-portal" style="text-decoration:none; display:inline-flex; align-items:center; gap:8px;">
+                    <a href="blogs?write=1" class="btn-portal" style="text-decoration:none; display:inline-flex; align-items:center; gap:8px;">
                         <i class="fas fa-plus"></i> Write New Article
                     </a>
                 <?php endif; ?>
@@ -511,7 +529,7 @@ $blog_ad_title = $site_settings['blog_ad_title'] ?? 'Admissions Open 2026-27';
                         <i class="fas fa-feather-alt" style="font-size:2.8rem; color:#cbd5e1; margin-bottom:12px;"></i>
                         <h3 style="margin:0 0 6px 0; color:#334155;">No Blog Articles Yet</h3>
                         <p style="margin:0 0 18px 0;">Start publishing SEO-optimized articles to drive organic traffic from Google.</p>
-                        <a href="blogs?compose=1" class="btn-portal" style="text-decoration:none;">Write First Article</a>
+                        <a href="blogs?write=1" class="btn-portal" style="text-decoration:none;">Write First Article</a>
                     </div>
                 <?php else: ?>
                     <div class="blogs-table-wrap">
@@ -613,7 +631,8 @@ $blog_ad_title = $site_settings['blog_ad_title'] ?? 'Admissions Open 2026-27';
 
                         <div class="portal-input-group" style="margin-bottom:10px;">
                             <label>Short Excerpt / Summary <small style="color:#64748b; font-weight:500;">(shown on blog cards)</small></label>
-                            <textarea name="excerpt" rows="3" placeholder="Brief 1-2 sentence summary of the article..."><?php echo htmlspecialchars($edit_post['excerpt'] ?? ''); ?></textarea>
+                            <textarea name="excerpt" id="blogExcerpt" rows="3" placeholder="Brief 1-2 sentence summary of the article..."><?php echo htmlspecialchars($edit_post['excerpt'] ?? ''); ?></textarea>
+                            <input type="hidden" name="excerpt_b64" id="blogExcerptB64" value="">
                         </div>
 
                         <!-- SEO SETTINGS BOX -->
@@ -637,6 +656,7 @@ $blog_ad_title = $site_settings['blog_ad_title'] ?? 'Admissions Open 2026-27';
                                     <span class="char-counter" id="metaDescCount">0 / 160</span>
                                 </label>
                                 <textarea name="meta_description" id="metaDesc" rows="2" placeholder="Compelling summary for Google search results (120-160 characters)..."><?php echo htmlspecialchars($edit_post['meta_description'] ?? ''); ?></textarea>
+                                <input type="hidden" name="meta_description_b64" id="metaDescB64" value="">
                             </div>
 
                             <div class="portal-input-group" style="margin-bottom:15px;">
@@ -734,13 +754,26 @@ $blog_ad_title = $site_settings['blog_ad_title'] ?? 'Admissions Open 2026-27';
             }
         });
 
-        document.getElementById('blogForm').addEventListener('submit', function() {
-            var html = quill.root.innerHTML || '';
-            var bytes = new TextEncoder().encode(html);
+        function encodeB64(str) {
+            var bytes = new TextEncoder().encode(str || '');
             var bin = '';
             bytes.forEach(function(b) { bin += String.fromCharCode(b); });
-            document.getElementById('blogContentB64').value = btoa(bin);
+            return btoa(bin);
+        }
+
+        document.getElementById('blogForm').addEventListener('submit', function() {
+            document.getElementById('blogContentB64').value = encodeB64(quill.root.innerHTML || '');
             document.getElementById('blogContent').value = '';
+            var exEl = document.getElementById('blogExcerpt');
+            if (exEl) {
+                document.getElementById('blogExcerptB64').value = encodeB64(exEl.value);
+                exEl.value = '';
+            }
+            var mdEl = document.getElementById('metaDesc');
+            if (mdEl) {
+                document.getElementById('metaDescB64').value = encodeB64(mdEl.value);
+                mdEl.value = '';
+            }
         });
 
         // Auto slug & live Google preview
