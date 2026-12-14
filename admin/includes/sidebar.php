@@ -17,7 +17,7 @@ $is_finance_active = in_array($current_page, ['fees', 'student_dues', 'unpaid_de
 $is_teacher_active = in_array($current_page, ['teachers', 'teacher_attendance', 'teacher_expenses', 'teacher_invoices', 'print_teacher_invoice', 'counselors']);
 $is_parents_active = in_array($current_page, ['parents', 'documents', 'document_approvals']);
 $is_communication_active = in_array($current_page, ['whatsapp', 'notices', 'inquiries', 'tickets']) || $is_notif_page;
-$is_blog_active = in_array($current_page, ['blogs', 'blog_categories']);
+$is_blog_active = in_array($current_page, ['blogs', 'new_blog', 'blog_categories']);
 $is_portal_active = in_array($current_page, ['admissions', 'schools', 'achievers', 'gallery', 'visitors', 'settings', 'payment_gateway', 'ip_firewall']);
 ?>
 
@@ -454,7 +454,7 @@ $is_portal_active = in_array($current_page, ['admissions', 'schools', 'achievers
                     </a>
                 </li>
                 <li>
-                    <a href="<?php echo $admin_url; ?>blogs?write=1" class="sub-link <?php echo ($current_page == 'blogs' && (isset($_GET['write']) || isset($_GET['compose']) || (isset($_GET['action']) && $_GET['action'] === 'new'))) ? 'active' : ''; ?>">
+                    <a href="<?php echo $admin_url; ?>new_blog" class="sub-link <?php echo ($current_page == 'new_blog' || ($current_page == 'blogs' && (isset($_GET['write']) || isset($_GET['compose']) || (isset($_GET['action']) && $_GET['action'] === 'new')))) ? 'active' : ''; ?>">
                         <i class="fas fa-plus-circle" style="color: #16a34a;"></i> New Blog
                     </a>
                 </li>

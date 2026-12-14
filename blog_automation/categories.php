@@ -135,7 +135,7 @@ if ($res) {
                 <a href="./" class="btn-glass" style="text-decoration:none; display:inline-flex; align-items:center; gap:8px;">
                     <i class="fas fa-list-ul"></i> All Blog Posts
                 </a>
-                <a href="./?write=1" class="btn-portal" style="text-decoration:none; display:inline-flex; align-items:center; gap:8px;">
+                <a href="new_blog" class="btn-portal" style="text-decoration:none; display:inline-flex; align-items:center; gap:8px;">
                     <i class="fas fa-plus"></i> Write New Post
                 </a>
             </div>
