@@ -108,7 +108,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_blog'])) {
         $raw_slug = trim($_POST['slug'] ?? '');
         $category = trim($_POST['category'] ?? 'Exam Tips');
         $excerpt = trim($_POST['excerpt'] ?? '');
-        $content = trim($_POST['content'] ?? '');
+        $content = '';
+        if (!empty($_POST['content_b64'])) {
+            $decodedContent = base64_decode((string)$_POST['content_b64'], true);
+            if ($decodedContent !== false) {
+                $content = trim($decodedContent);
+            }
+        }
+        if ($content === '' && !empty($_POST['content'])) {
+            $content = trim((string)$_POST['content']);
+        }
         $image_alt = trim($_POST['image_alt'] ?? '');
         $author_name = trim($_POST['author_name'] ?? 'ABSS Editorial Team');
         $meta_title = trim($_POST['meta_title'] ?? '');
@@ -229,7 +238,7 @@ if (isset($_GET['msg'])) {
     if ($_GET['msg'] === 'deleted') $msg = "Article deleted permanently.";
 }
 
-$is_editor = isset($_GET['action']) && $_GET['action'] === 'new';
+$is_editor = (isset($_GET['compose']) && $_GET['compose'] === '1') || (isset($_GET['action']) && $_GET['action'] === 'new');
 $edit_post = null;
 if (isset($_GET['edit'])) {
     $eid = (int)$_GET['edit'];
@@ -371,7 +380,7 @@ $blog_ad_title = $site_settings['blog_ad_title'] ?? 'Admissions Open 2026-27';
                     <a href="<?php echo $base_app_url; ?>/blog" target="_blank" class="btn-glass" style="text-decoration:none; display:inline-flex; align-items:center; gap:8px;">
                         <i class="fas fa-external-link-alt"></i> View Public Blog
                     </a>
-                    <a href="?action=new" class="btn-portal" style="text-decoration:none; display:inline-flex; align-items:center; gap:8px;">
+                    <a href="?compose=1" class="btn-portal" style="text-decoration:none; display:inline-flex; align-items:center; gap:8px;">
                         <i class="fas fa-plus"></i> Write New Article
                     </a>
                 <?php endif; ?>
@@ -490,7 +499,7 @@ $blog_ad_title = $site_settings['blog_ad_title'] ?? 'Admissions Open 2026-27';
                         <i class="fas fa-feather-alt" style="font-size:2.8rem; color:#cbd5e1; margin-bottom:12px;"></i>
                         <h3 style="margin:0 0 6px 0; color:#334155;">No Blog Articles Yet</h3>
                         <p style="margin:0 0 18px 0;">Start publishing SEO-optimized articles to drive organic traffic from Google.</p>
-                        <a href="?action=new" class="btn-portal" style="text-decoration:none;">Write First Article</a>
+                        <a href="?compose=1" class="btn-portal" style="text-decoration:none;">Write First Article</a>
                     </div>
                 <?php else: ?>
                     <div class="blogs-table-wrap">
@@ -586,6 +595,7 @@ $blog_ad_title = $site_settings['blog_ad_title'] ?? 'Admissions Open 2026-27';
                             <label>Article Content <span style="color:#ef4444;">*</span></label>
                             <div id="quillEditor"><?php echo $edit_post['content'] ?? ''; ?></div>
                             <textarea name="content" id="blogContent" style="display:none;"></textarea>
+                            <input type="hidden" name="content_b64" id="blogContentB64" value="">
                         </div>
 
                         <div class="portal-input-group" style="margin-bottom:10px;">
@@ -682,7 +692,12 @@ $blog_ad_title = $site_settings['blog_ad_title'] ?? 'Admissions Open 2026-27';
             modules: { toolbar: [[{ 'header': [2, 3, false] }], ['bold', 'italic', 'underline', 'strike'], [{ 'list': 'ordered'}, { 'list': 'bullet' }], ['blockquote', 'link'], ['clean']] }
         });
         document.getElementById('blogForm').addEventListener('submit', function() {
-            document.getElementById('blogContent').value = quill.root.innerHTML;
+            var html = quill.root.innerHTML || '';
+            var bytes = new TextEncoder().encode(html);
+            var bin = '';
+            bytes.forEach(function(b) { bin += String.fromCharCode(b); });
+            document.getElementById('blogContentB64').value = btoa(bin);
+            document.getElementById('blogContent').value = '';
         });
         var titleInput = document.getElementById('blogTitle'), slugInput = document.getElementById('blogSlug'), metaTitleInput = document.getElementById('metaTitle'), metaDescInput = document.getElementById('metaDesc');
         var slugEdited = slugInput.value.trim().length > 0;
